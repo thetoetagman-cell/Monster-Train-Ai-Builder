@@ -1,0 +1,2601 @@
+<!DOCTYPE html>
+
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>MT Advisor v5</title>
+<style>
+/* ── ROOT VARIABLES (double-dash -- fixed throughout) ── */
+:root {
+  --bg: #0a0008;
+  --surface: rgba(20,4,28,0.92);
+  --surface2: rgba(35,8,45,0.95);
+  --border: rgba(180,60,255,0.25);
+  --border2: rgba(255,100,20,0.3);
+  --text: #f0e8ff;
+  --muted: rgba(200,170,255,0.55);
+  --accent: #c040ff;
+  --accent2: #ff6014;
+  --lava: #ff4400;
+  --gold: #ffd700;
+  --green: #40ff80;
+  --red: #ff3030;
+  --blue: #4080ff;
+  --cyan: #00e5ff;
+  --hellhorned: #ff2020;
+  --awoken: #30d060;
+  --stygian: #4488ff;
+  --umbra: #8020c0;
+  --melting: #ff8c00;
+  --wurmkin: #00e5c0;
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{width:100%;height:100%;overflow:hidden;background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;font-size:14px}
+
+#hellCanvas{position:fixed;top:0;left:0;width:100%;height:100%;z-index:0;pointer-events:none}
+#app{position:relative;z-index:1;display:flex;flex-direction:column;height:100vh;max-width:480px;margin:0 auto}
+
+/* ── TOP BAR ── */
+#topBar{
+display:flex;align-items:center;justify-content:space-between;
+padding:10px 14px 8px;
+background:rgba(10,0,15,0.85);backdrop-filter:blur(12px);
+border-bottom:1px solid var(–border);flex-shrink:0;position:relative;z-index:100;
+}
+#topTitle{
+font-size:18px;font-weight:800;letter-spacing:3px;text-transform:uppercase;
+background:linear-gradient(135deg,#ff6014,#c040ff,#ff6014);
+background-size:200% 100%;-webkit-background-clip:text;-webkit-text-fill-color:transparent;
+animation:shimmer 4s linear infinite;
+}
+@keyframes shimmer{0%{background-position:0% 50%}100%{background-position:200% 50%}}
+#topSub{font-size:10px;color:var(–muted);letter-spacing:1px;text-transform:uppercase;margin-top:1px}
+.topBtn{
+background:rgba(180,60,255,0.15);border:1px solid var(–border);
+color:var(–text);border-radius:8px;padding:6px 10px;font-size:13px;cursor:pointer;
+display:flex;align-items:center;gap:5px;transition:all 0.2s;
+}
+.topBtn:active{transform:scale(0.95);background:rgba(180,60,255,0.3)}
+#topBtns{display:flex;gap:8px;align-items:center}
+
+/* ── SOUND POPOVER ── */
+#soundPop{
+position:absolute;top:56px;right:14px;
+background:rgba(20,4,35,0.98);border:1px solid var(–border);
+border-radius:14px;padding:16px;width:240px;
+box-shadow:0 8px 40px rgba(0,0,0,0.8);
+z-index:200;display:none;backdrop-filter:blur(20px);
+}
+#soundPop.open{display:block;animation:popIn 0.2s ease}
+@keyframes popIn{from{opacity:0;transform:translateY(-8px) scale(0.95)}to{opacity:1;transform:none}}
+.soundRow{margin-bottom:14px}
+.soundRow:last-child{margin-bottom:0}
+.soundLabel{font-size:11px;font-weight:700;letter-spacing:1px;color:var(–muted);margin-bottom:8px;display:flex;align-items:center;gap:6px}
+.soundLabel span{font-size:16px}
+.sliderWrap{display:flex;align-items:center;gap:8px}
+.sliderWrap input[type=range]{
+flex:1;-webkit-appearance:none;height:4px;
+background:linear-gradient(to right,var(–accent) 0%,var(–accent) var(–pct,50%),rgba(180,60,255,0.2) var(–pct,50%));
+border-radius:2px;outline:none;
+}
+.sliderWrap input[type=range]::-webkit-slider-thumb{
+-webkit-appearance:none;width:16px;height:16px;
+background:var(–accent);border-radius:50%;cursor:pointer;box-shadow:0 0 8px var(–accent);
+}
+.muteBtn{
+background:none;border:1px solid var(–border);color:var(–muted);
+border-radius:6px;padding:3px 7px;font-size:11px;cursor:pointer;white-space:nowrap;
+}
+.muteBtn.muted{border-color:var(–red);color:var(–red)}
+.fxBtns{display:flex;gap:6px}
+.fxBtn{
+flex:1;background:rgba(180,60,255,0.1);border:1px solid var(–border);
+color:var(–muted);border-radius:6px;padding:5px 4px;font-size:11px;
+cursor:pointer;text-align:center;transition:all 0.15s;
+}
+.fxBtn.active{background:rgba(180,60,255,0.35);border-color:var(–accent);color:var(–text);font-weight:700}
+
+/* ── RING TRACKER ── */
+#ringBar{
+display:flex;align-items:center;gap:6px;padding:8px 14px;
+background:rgba(10,0,15,0.7);border-bottom:1px solid var(–border);
+flex-shrink:0;overflow-x:auto;
+}
+.ringDot{
+width:28px;height:28px;border-radius:50%;border:2px solid rgba(180,60,255,0.2);
+display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;
+cursor:pointer;flex-shrink:0;transition:all 0.2s;color:var(–muted);
+background:rgba(20,4,28,0.8);
+}
+.ringDot.current{border-color:var(–accent2);color:var(–accent2);box-shadow:0 0 10px var(–accent2);background:rgba(255,96,20,0.15)}
+.ringDot.done{border-color:rgba(180,60,255,0.5);color:var(–accent);background:rgba(180,60,255,0.1)}
+/* FIX #10: .boss only on major boss rings, not all current rings */
+.ringDot.major-ring{border-color:var(–gold);color:var(–gold)}
+.ringDot.major-ring.current{border-color:var(–red);color:var(–red)}
+
+/* ── MAIN CONTENT ── */
+#main{flex:1;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;padding:0 0 108px}
+
+/* ── BOTTOM NAV ── */
+#nav{
+display:flex;position:fixed;bottom:0;left:50%;transform:translateX(-50%);
+width:100%;max-width:480px;
+background:rgba(10,0,15,0.95);border-top:1px solid var(–border);
+backdrop-filter:blur(20px);z-index:100;
+}
+.navBtn{
+flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;
+padding:8px 4px 10px;cursor:pointer;transition:all 0.2s;
+color:var(–muted);font-size:9px;font-weight:700;letter-spacing:0.5px;gap:3px;
+border:none;background:none;
+}
+.navBtn .navIco{font-size:20px;transition:transform 0.2s}
+.navBtn.active{color:var(–accent)}
+.navBtn.active .navIco{transform:scale(1.15)}
+
+/* ── RESET BAR ── */
+#resetBar{
+display:flex;position:fixed;bottom:52px;left:50%;transform:translateX(-50%);
+width:100%;max-width:480px;
+background:rgba(8,0,12,0.95);border-top:1px solid rgba(255,30,30,0.2);
+backdrop-filter:blur(20px);z-index:99;padding:6px 14px;
+align-items:center;gap:10px;
+}
+#resetBarBtn{
+flex:1;background:rgba(255,30,30,0.12);border:1px solid rgba(255,30,30,0.4);
+color:#ff7070;border-radius:10px;padding:10px 0;
+font-size:12px;font-weight:800;letter-spacing:1.5px;cursor:pointer;
+transition:all 0.2s;text-transform:uppercase;min-height:44px;
+}
+#resetBarBtn:active{background:rgba(255,30,30,0.3);color:#ff9090;transform:scale(0.98);}
+#resetBarBtn.confirming{background:rgba(255,30,30,0.35);border-color:#ff4040;color:#fff;animation:resetPulse 0.6s ease-in-out infinite alternate;}
+@keyframes resetPulse{from{box-shadow:0 0 8px rgba(255,30,30,0.4)}to{box-shadow:0 0 18px rgba(255,30,30,0.8)}}
+#resetCancelBtn{
+background:rgba(255,255,255,0.06);border:1px solid rgba(255,255,255,0.15);
+color:rgba(255,255,255,0.4);border-radius:10px;padding:10px 16px;
+font-size:11px;font-weight:700;cursor:pointer;transition:all 0.2s;
+min-height:44px;display:none;white-space:nowrap;
+}
+#resetCancelBtn.show{display:block;}
+#resetCancelBtn:active{background:rgba(255,255,255,0.12);}
+
+/* ── SHARED CARD ── */
+.card{background:var(–surface);border:1px solid var(–border);border-radius:14px;padding:14px;margin:10px 14px}
+.cardTitle{font-size:12px;font-weight:800;letter-spacing:1.5px;text-transform:uppercase;color:var(–muted);margin-bottom:10px;display:flex;align-items:center;gap:6px}
+.cardTitle .ico{font-size:16px}
+
+/* ── SETUP FLOW ── */
+.setupBubble{margin:8px 14px;border-radius:14px;border:1px solid var(–border);background:var(–surface);overflow:hidden}
+.bubbleHead{padding:12px 14px;display:flex;align-items:center;justify-content:space-between;cursor:pointer}
+.bubbleTitle{font-size:12px;font-weight:700;letter-spacing:1px;text-transform:uppercase;color:var(–muted)}
+.bubbleVal{font-size:13px;font-weight:700;color:var(–accent2)}
+.editBtn{font-size:10px;background:rgba(180,60,255,0.15);border:1px solid var(–border);color:var(–muted);border-radius:6px;padding:3px 8px;cursor:pointer}
+.setupStep{padding:14px}
+.stepQ{font-size:15px;font-weight:700;margin-bottom:14px;line-height:1.4}
+.optGrid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.optGrid.cols3{grid-template-columns:1fr 1fr 1fr}
+.optBtn{
+background:rgba(180,60,255,0.08);border:1px solid var(–border);
+border-radius:10px;padding:10px 8px;cursor:pointer;transition:all 0.2s;
+display:flex;flex-direction:column;align-items:center;gap:4px;
+font-size:12px;font-weight:600;text-align:center;color:var(–text);
+}
+.optBtn:active{transform:scale(0.97)}
+.optBtn.sel{border-color:var(–accent);background:rgba(180,60,255,0.2);box-shadow:0 0 12px rgba(180,60,255,0.3)}
+.optBtn .optIco{font-size:22px}
+.optBtn .optSub{font-size:10px;color:var(–muted);line-height:1.3}
+.clanBtn{border-left:3px solid transparent}
+.clanBtn[data-clan=hellhorned]{border-left-color:var(–hellhorned)}
+.clanBtn[data-clan=awoken]{border-left-color:var(–awoken)}
+.clanBtn[data-clan=stygian]{border-left-color:var(–stygian)}
+.clanBtn[data-clan=umbra]{border-left-color:var(–umbra)}
+.clanBtn[data-clan=melting]{border-left-color:var(–melting)}
+.clanBtn[data-clan=wurmkin]{border-left-color:var(–wurmkin)}
+.nextBtn{
+width:100%;margin-top:14px;padding:12px;border-radius:10px;
+background:linear-gradient(135deg,rgba(180,60,255,0.4),rgba(255,96,20,0.4));
+border:1px solid var(–accent);color:var(–text);font-size:14px;font-weight:700;
+cursor:pointer;transition:all 0.2s;letter-spacing:1px;
+}
+.nextBtn:active{transform:scale(0.98)}
+
+/* ── COVENANT BADGE ── */
+.covBadge{display:inline-flex;align-items:center;gap:5px;border-radius:8px;padding:4px 10px;font-size:11px;font-weight:800;letter-spacing:1px;}
+.covBadge.c0{background:rgba(100,255,100,0.15);border:1px solid #40ff80;color:#40ff80}
+.covBadge.c1{background:rgba(255,200,0,0.15);border:1px solid #ffd700;color:#ffd700}
+.covBadge.c2{background:rgba(255,100,0,0.15);border:1px solid #ff6014;color:#ff6014}
+.covBadge.c3{background:rgba(255,20,20,0.15);border:1px solid var(–red);color:var(–red);animation:badgePulse 2s ease-in-out infinite}
+@keyframes badgePulse{0%,100%{box-shadow:0 0 6px currentColor}50%{box-shadow:0 0 20px currentColor}}
+
+/* ── STAT ROW ── */
+.statRow{display:flex;align-items:center;justify-content:space-between;padding:8px 0;border-bottom:1px solid rgba(255,255,255,0.05)}
+.statRow:last-child{border-bottom:none}
+.statLabel{font-size:12px;color:var(–muted)}
+.statVal{font-size:14px;font-weight:700;color:var(–text)}
+.statCtrl{display:flex;align-items:center;gap:8px}
+.statCtrl button{
+width:28px;height:28px;border-radius:7px;border:1px solid var(–border);
+background:rgba(180,60,255,0.1);color:var(–text);font-size:16px;cursor:pointer;
+display:flex;align-items:center;justify-content:center;transition:all 0.15s;
+}
+.statCtrl button:active{transform:scale(0.9);background:rgba(180,60,255,0.3)}
+.statNum{min-width:40px;text-align:center;font-size:16px;font-weight:800}
+
+/* ── STORE ── */
+.secHeader{display:flex;align-items:center;justify-content:space-between;padding:12px 14px 8px;cursor:pointer;border-left:3px solid transparent;}
+.secTitle{font-size:12px;font-weight:800;letter-spacing:1.5px;text-transform:uppercase;color:var(–muted)}
+.secChevron{font-size:12px;color:var(–muted);transition:transform 0.2s}
+.secChevron.open{transform:rotate(180deg)}
+.itemList{padding:0 14px 10px}
+.itemChip{
+display:inline-flex;align-items:center;gap:6px;
+background:rgba(180,60,255,0.1);border:1px solid var(–border);
+border-radius:20px;padding:5px 10px;margin:3px;cursor:pointer;
+font-size:12px;transition:all 0.2s;
+}
+.itemChip.acq{background:rgba(180,60,255,0.3);border-color:var(–accent);color:var(–accent)}
+.srchInput{
+width:calc(100% - 28px);margin:8px 14px;padding:10px 14px;
+background:rgba(180,60,255,0.08);border:1px solid var(–border);
+border-radius:10px;color:var(–text);font-size:13px;outline:none;
+}
+
+/* ── TRAIN TAB ── */
+.trainWrap{padding:10px 14px 20px;position:relative}
+.floor{background:rgba(20,4,35,0.9);border:1px solid var(–border);border-radius:14px;margin-bottom:8px;overflow:hidden;position:relative;}
+.floorLabel{
+font-size:9px;font-weight:800;letter-spacing:2px;text-transform:uppercase;
+color:var(–muted);padding:6px 12px 4px;display:flex;align-items:center;justify-content:space-between;
+border-bottom:1px solid rgba(180,60,255,0.1);
+}
+.floorLabel .floorName{color:var(–accent)}
+.unitSlots{display:flex;gap:6px;padding:10px 10px;min-height:80px;flex-wrap:wrap}
+.unitSlot{
+position:relative;width:68px;flex-shrink:0;
+background:rgba(180,60,255,0.06);border:1px solid rgba(180,60,255,0.15);
+border-radius:10px;display:flex;flex-direction:column;align-items:center;
+padding:6px 4px;cursor:pointer;transition:all 0.2s;overflow:hidden;
+}
+.unitSlot.occupied{border-color:rgba(180,60,255,0.35);background:rgba(180,60,255,0.12)}
+.unitSlot.dead{opacity:0.4;filter:grayscale(0.8)}
+.unitSlot.endless::after{content:‘∞’;position:absolute;top:2px;right:4px;font-size:9px;color:var(–cyan);font-weight:800}
+.unitSprite{font-size:26px;line-height:1;animation:idleFloat 3s ease-in-out infinite}
+@keyframes idleFloat{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
+.unitName{font-size:9px;font-weight:700;text-align:center;margin-top:2px;line-height:1.2;color:var(–text)}
+.unitHP{font-size:9px;color:#ff6060;font-weight:700}
+.unitATK{font-size:9px;color:#ffaa30;font-weight:700}
+.burnoutBadge{position:absolute;bottom:2px;right:2px;background:var(–lava);color:#fff;font-size:8px;font-weight:800;border-radius:4px;padding:1px 3px;}
+.addUnitBtn{
+width:68px;flex-shrink:0;height:80px;
+background:rgba(180,60,255,0.04);border:1px dashed rgba(180,60,255,0.2);
+border-radius:10px;display:flex;flex-direction:column;align-items:center;
+justify-content:center;cursor:pointer;color:rgba(180,60,255,0.4);
+font-size:22px;gap:2px;transition:all 0.2s;
+}
+.addUnitBtn:active{background:rgba(180,60,255,0.12);border-style:solid}
+.addUnitSub{font-size:9px;color:rgba(180,60,255,0.4);font-weight:700;letter-spacing:0.5px}
+.spellGlow{position:absolute;inset:0;border-radius:10px;pointer-events:none;animation:spellPulse 0.6s ease-in-out infinite alternate;}
+@keyframes spellPulse{from{opacity:0.3}to{opacity:0.8}}
+.railLine{height:20px;display:flex;align-items:center;justify-content:center;position:relative;margin:0 20px;}
+.railLine::before{
+content:’’;position:absolute;left:0;right:0;height:2px;
+background:linear-gradient(to right,transparent,var(–accent),var(–accent2),var(–accent),transparent);
+animation:railFlow 2s linear infinite;background-size:200% 100%;
+}
+@keyframes railFlow{0%{background-position:100% 0}100%{background-position:-100% 0}}
+.railDot{width:6px;height:6px;background:var(–accent);border-radius:50%;box-shadow:0 0 6px var(–accent)}
+
+/* ── PYRE PANEL ── */
+.pyrePanel{
+background:linear-gradient(135deg,rgba(255,40,0,0.15),rgba(255,100,20,0.08));
+border:1px solid rgba(255,100,20,0.4);border-radius:14px;margin-bottom:8px;
+padding:12px;position:relative;overflow:hidden;
+}
+.pyrePanel::before{content:‘🔥’;position:absolute;right:-10px;top:-10px;font-size:60px;opacity:0.08;transform:rotate(-15deg);}
+.pyreName{font-size:11px;font-weight:800;letter-spacing:2px;text-transform:uppercase;color:var(–accent2);margin-bottom:10px}
+.pyreStats{display:flex;gap:10px;flex-wrap:wrap}
+.pyreStat{flex:1;min-width:80px;background:rgba(0,0,0,0.3);border-radius:8px;padding:8px;text-align:center}
+.pyreStatLabel{font-size:9px;color:var(–muted);font-weight:700;letter-spacing:1px;text-transform:uppercase}
+.pyreStatVal{font-size:18px;font-weight:800;margin-top:2px}
+#pyreCanvas{position:absolute;inset:0;pointer-events:none;border-radius:14px}
+
+/* ── DASHBOARD ── */
+.accordion{margin:0 14px 8px;border-radius:14px;overflow:hidden;border:1px solid var(–border)}
+.accHead{padding:13px 14px;display:flex;align-items:center;justify-content:space-between;cursor:pointer;background:var(–surface);transition:background 0.2s;}
+.accHead:active{background:var(–surface2)}
+.accTitle{font-size:12px;font-weight:800;letter-spacing:1px;text-transform:uppercase;display:flex;align-items:center;gap:8px}
+.accChev{font-size:11px;color:var(–muted);transition:transform 0.25s}
+.accChev.open{transform:rotate(180deg)}
+.accBody{display:none;padding:12px 14px;background:rgba(15,3,22,0.95);border-top:1px solid var(–border)}
+.accBody.open{display:block;animation:slideDown 0.2s ease}
+@keyframes slideDown{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
+
+/* Penalty chips */
+.penChip{display:inline-flex;align-items:center;gap:4px;border-radius:6px;padding:3px 8px;margin:2px;font-size:10px;font-weight:700;}
+.penChip.deck{background:rgba(255,200,0,0.15);border:1px solid rgba(255,200,0,0.4);color:#ffd700}
+.penChip.enemy{background:rgba(255,40,40,0.15);border:1px solid rgba(255,40,40,0.4);color:#ff6060}
+.penChip.economy{background:rgba(0,180,255,0.15);border:1px solid rgba(0,180,255,0.4);color:var(–cyan)}
+.penChip.pyre{background:rgba(255,100,0,0.15);border:1px solid rgba(255,100,0,0.4);color:var(–accent2)}
+.penChip.structural{background:rgba(180,60,255,0.15);border:1px solid var(–border);color:var(–accent)}
+.penChip.density{background:rgba(200,50,50,0.15);border:1px solid rgba(200,50,50,0.4);color:#ff8080}
+
+/* Deck health bar */
+.deckBar{height:8px;border-radius:4px;background:rgba(255,255,255,0.1);margin:6px 0;overflow:hidden}
+.deckBarFill{height:100%;border-radius:4px;transition:width 0.5s,background 0.5s}
+
+/* Tier badge */
+.tierBadge{display:inline-flex;align-items:center;gap:4px;border-radius:8px;padding:4px 10px;font-size:11px;font-weight:800;letter-spacing:1px;}
+.tierBadge.S{background:rgba(255,215,0,0.2);border:1px solid var(–gold);color:var(–gold)}
+.tierBadge.A{background:rgba(180,60,255,0.2);border:1px solid var(–accent);color:var(–accent)}
+.tierBadge.B{background:rgba(100,150,255,0.2);border:1px solid var(–blue);color:var(–blue)}
+.tierBadge.U{background:rgba(100,100,100,0.2);border:1px solid rgba(200,200,200,0.3);color:var(–muted)}
+
+/* Ring priority */
+.ringPrioRow{padding:8px 0;border-bottom:1px solid rgba(255,255,255,0.05)}
+.ringPrioRow:last-child{border-bottom:none}
+.ringPrioLabel{font-size:10px;font-weight:800;letter-spacing:1px;text-transform:uppercase;color:var(–accent2);margin-bottom:4px}
+.ringPrioText{font-size:12px;color:var(–text);line-height:1.5}
+
+/* ── BATTLE TAB ── */
+.bossCard{margin:10px 14px;border-radius:14px;overflow:hidden;border:1px solid rgba(255,60,60,0.4);background:linear-gradient(135deg,rgba(40,0,0,0.9),rgba(20,4,28,0.9));}
+.bossCardHead{padding:14px;display:flex;align-items:center;gap:12px}
+.bossSprite{font-size:40px;animation:bossFloat 2s ease-in-out infinite}
+@keyframes bossFloat{0%,100%{transform:translateY(0) scale(1)}50%{transform:translateY(-5px) scale(1.05)}}
+.bossInfo{flex:1}
+.bossName{font-size:16px;font-weight:800;color:var(–red)}
+.bossRing{font-size:10px;color:var(–muted);letter-spacing:1px;text-transform:uppercase}
+.bossStats{display:flex;gap:10px;margin-top:6px}
+.bossStat{background:rgba(0,0,0,0.4);border-radius:6px;padding:4px 8px;text-align:center}
+.bossStatL{font-size:9px;color:var(–muted)}
+.bossStatV{font-size:14px;font-weight:800;color:var(–red)}
+.bossAbilities{padding:10px 14px;border-top:1px solid rgba(255,60,60,0.2)}
+.abilityTag{display:inline-flex;align-items:center;gap:4px;background:rgba(255,60,60,0.15);border:1px solid rgba(255,60,60,0.3);border-radius:6px;padding:3px 8px;margin:2px;font-size:10px;font-weight:700;color:#ff8080;}
+.counterTips{padding:10px 14px;border-top:1px solid rgba(255,60,60,0.2)}
+.counterTip{display:flex;gap:8px;padding:6px 0;border-bottom:1px solid rgba(255,255,255,0.05);font-size:12px;line-height:1.4;}
+.counterTip:last-child{border-bottom:none}
+.counterTip::before{content:‘→’;color:var(–accent2);font-weight:800;flex-shrink:0;margin-top:1px}
+
+/* Wave tracker */
+.waveTracker{margin:0 14px 10px;padding:12px;background:var(–surface);border:1px solid var(–border);border-radius:14px}
+.waveBars{display:flex;gap:4px;margin-top:8px}
+.waveBar{
+flex:1;height:32px;border-radius:6px;border:1px solid var(–border);
+background:rgba(180,60,255,0.08);display:flex;align-items:center;justify-content:center;
+font-size:9px;font-weight:700;color:var(–muted);cursor:pointer;transition:all 0.2s;position:relative;
+}
+.waveBar.active{background:rgba(255,96,20,0.25);border-color:var(–accent2);color:var(–accent2)}
+.waveBar.done{background:rgba(180,60,255,0.15);border-color:var(–accent);color:var(–accent)}
+.waveBar.boss-wave{border-color:var(–red);color:var(–red)}
+.waveBar.boss-wave.active{background:rgba(255,20,20,0.2)}
+
+/* ── TEAM REC ── */
+.recCard{margin:8px 14px;border-radius:14px;overflow:hidden;border:1px solid var(–border);background:var(–surface);}
+.recHead{padding:12px 14px;display:flex;align-items:center;gap:10px;cursor:pointer}
+.recBody{display:none;padding:12px 14px;border-top:1px solid var(–border);background:rgba(15,3,22,0.95)}
+.recBody.open{display:block}
+.recCombo{font-size:14px;font-weight:800}
+.recWhy{font-size:12px;color:var(–muted);line-height:1.5;margin-top:6px}
+.recPath{font-size:11px;color:var(–accent2);margin-top:6px;font-weight:700}
+.recWeak{font-size:11px;color:var(–red);margin-top:4px}
+.recDLC{font-size:10px;color:var(–cyan);margin-top:4px}
+
+/* ── ADVISOR OVERLAY ── */
+#aiOverlay{
+position:fixed;inset:0;z-index:300;background:rgba(5,0,10,0.97);
+display:flex;flex-direction:column;
+transform:translateY(100%);transition:transform 0.35s cubic-bezier(0.34,1.56,0.64,1);
+}
+#aiOverlay.open{transform:translateY(0)}
+#aiHead{padding:14px 16px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(–border);flex-shrink:0;}
+#aiTitle{font-size:16px;font-weight:800;letter-spacing:2px;color:var(–accent)}
+#aiMsgs{flex:1;overflow-y:auto;padding:14px 16px;display:flex;flex-direction:column;gap:10px}
+.aimsg{padding:10px 12px;border-radius:12px;font-size:13px;line-height:1.6;max-width:90%;white-space:pre-wrap;}
+.aimsg.u{align-self:flex-end;background:rgba(180,60,255,0.2);border:1px solid var(–border)}
+.aimsg.think{align-self:flex-start;background:rgba(255,96,20,0.1);border:1px solid rgba(255,96,20,0.2);color:var(–muted);font-style:italic;animation:thinkPulse 1.5s ease-in-out infinite}
+@keyframes thinkPulse{0%,100%{opacity:0.7}50%{opacity:1}}
+.aimsg.err{background:rgba(255,30,30,0.1);border:1px solid rgba(255,30,30,0.3);color:#ff8080}
+.aimsg:not(.u):not(.think):not(.err){align-self:flex-start;background:rgba(20,4,35,0.8);border:1px solid var(–border)}
+#aiFooter{padding:12px 14px;border-top:1px solid var(–border);flex-shrink:0}
+#aiInput{
+width:100%;background:rgba(180,60,255,0.08);border:1px solid var(–border);
+border-radius:10px;padding:10px 12px;color:var(–text);font-size:13px;
+outline:none;resize:none;max-height:80px;min-height:40px;line-height:1.4;
+}
+.aiBtns{display:flex;gap:8px;margin-top:8px}
+.aiBtn{flex:1;padding:9px;border-radius:9px;font-size:12px;font-weight:700;cursor:pointer;transition:all 0.2s;border:1px solid;letter-spacing:0.5px;}
+.aiBtn.send{background:rgba(180,60,255,0.25);border-color:var(–accent);color:var(–accent)}
+.aiBtn.win{background:rgba(0,200,80,0.15);border-color:var(–green);color:var(–green)}
+.aiBtn.lose{background:rgba(255,30,30,0.15);border-color:var(–red);color:var(–red)}
+.aiBtn.share{background:rgba(255,96,20,0.15);border-color:var(–accent2);color:var(–accent2)}
+.aiBtn:active{transform:scale(0.97)}
+.aiBtn:disabled{opacity:0.4}
+
+/* ── MODALS ── */
+#keyMod{position:fixed;inset:0;z-index:400;background:rgba(0,0,0,0.85);display:flex;align-items:center;justify-content:center;}
+#keyMod.h{display:none}
+.keyBox{background:var(–surface2);border:1px solid var(–border);border-radius:16px;padding:24px;width:calc(100% - 40px);max-width:380px;}
+.keyBox input{width:100%;background:rgba(0,0,0,0.4);border:1px solid var(–border);border-radius:8px;padding:10px 12px;color:var(–text);font-size:13px;outline:none;margin:12px 0;}
+
+#unitMod{position:fixed;inset:0;z-index:350;background:rgba(0,0,0,0.85);display:flex;align-items:flex-end;justify-content:center;}
+#unitMod.h{display:none}
+.unitBox{background:var(–surface2);border:1px solid var(–border);border-radius:20px 20px 0 0;padding:20px;width:100%;max-width:480px;max-height:85vh;overflow-y:auto;}
+.unitBoxTitle{font-size:15px;font-weight:800;margin-bottom:14px;display:flex;align-items:center;justify-content:space-between}
+.closeBtn{background:rgba(255,255,255,0.1);border:none;color:var(–text);border-radius:6px;padding:4px 10px;cursor:pointer;font-size:13px}
+.modalSelect{width:100%;background:rgba(0,0,0,0.4);border:1px solid var(–border);border-radius:8px;padding:10px 12px;color:var(–text);font-size:13px;outline:none;margin-bottom:10px;}
+.modalInput{width:100%;background:rgba(0,0,0,0.4);border:1px solid var(–border);border-radius:8px;padding:8px 12px;color:var(–text);font-size:13px;outline:none;margin-bottom:8px;}
+.modalLabel{font-size:11px;color:var(–muted);margin-bottom:4px;font-weight:700;letter-spacing:0.5px}
+.modalRow{margin-bottom:12px}
+.statusRow{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+.statusChip{display:flex;align-items:center;gap:4px;padding:4px 8px;border-radius:6px;border:1px solid var(–border);background:rgba(180,60,255,0.08);font-size:11px;cursor:pointer;}
+.statusChip.active{border-color:var(–accent);background:rgba(180,60,255,0.25);color:var(–accent)}
+.actionBtns{display:flex;gap:8px;margin-top:14px}
+.actionBtn{flex:1;padding:10px;border-radius:9px;font-size:12px;font-weight:700;cursor:pointer;border:1px solid;transition:all 0.2s;}
+.actionBtn.primary{background:rgba(180,60,255,0.2);border-color:var(–accent);color:var(–accent)}
+.actionBtn.danger{background:rgba(255,30,30,0.1);border-color:var(–red);color:var(–red)}
+.actionBtn.warn{background:rgba(255,150,0,0.1);border-color:var(–melting);color:var(–melting)}
+
+/* ADD UNIT MODAL */
+.cardSearch{width:100%;background:rgba(0,0,0,0.4);border:1px solid var(–border);border-radius:8px;padding:9px 12px;color:var(–text);font-size:13px;outline:none;margin-bottom:10px;}
+.cardList{max-height:300px;overflow-y:auto}
+.cardItem{display:flex;align-items:center;justify-content:space-between;padding:9px 10px;border-radius:8px;cursor:pointer;margin-bottom:3px;border:1px solid transparent;transition:all 0.15s;}
+.cardItem:hover,.cardItem:active{background:rgba(180,60,255,0.12);border-color:var(–border)}
+.cardItemName{font-size:13px;font-weight:600}
+.cardItemSub{font-size:10px;color:var(–muted)}
+.cardItemType{font-size:10px;font-weight:700;padding:2px 6px;border-radius:4px}
+.cardItemType.unit{background:rgba(255,96,20,0.2);color:var(–accent2)}
+.cardItemType.spell{background:rgba(180,60,255,0.2);color:var(–accent)}
+
+/* SPELL CARDS */
+.spellZone{padding:8px 10px;border-top:1px solid rgba(180,60,255,0.1);display:flex;flex-wrap:wrap;gap:6px;min-height:40px}
+.spellCard{display:flex;align-items:center;gap:5px;padding:4px 8px;border-radius:8px;border:1px solid;font-size:11px;font-weight:600;cursor:pointer;transition:all 0.2s;animation:cardFlipIn 0.3s ease;}
+@keyframes cardFlipIn{from{transform:rotateY(90deg);opacity:0}to{transform:none;opacity:1}}
+
+/* MISC */
+.tabContent{animation:tabFade 0.15s ease}
+@keyframes tabFade{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+.emptyState{text-align:center;padding:40px 20px;color:var(–muted)}
+.emptyState .emptyIco{font-size:40px;margin-bottom:10px}
+.emptyState p{font-size:13px;line-height:1.6}
+.divider{height:1px;background:var(–border);margin:6px 14px}
+.pill{display:inline-flex;align-items:center;gap:4px;border-radius:20px;padding:3px 9px;font-size:10px;font-weight:700;}
+.pill.info{background:rgba(0,200,255,0.1);border:1px solid rgba(0,200,255,0.3);color:var(–cyan)}
+.pill.warn{background:rgba(255,150,0,0.1);border:1px solid rgba(255,150,0,0.3);color:var(–melting)}
+.pill.danger{background:rgba(255,30,30,0.1);border:1px solid rgba(255,30,30,0.3);color:var(–red)}
+.pill.ok{background:rgba(40,255,100,0.1);border:1px solid rgba(40,255,100,0.3);color:var(–green)}
+.searchWrap{padding:8px 14px}
+</style>
+
+</head>
+<body>
+<canvas id="hellCanvas"></canvas>
+<div id="app">
+  <div id="topBar">
+    <div>
+      <div id="topTitle">MT ADVISOR</div>
+      <div id="topSub">Team Setup</div>
+    </div>
+    <div id="topBtns">
+      <button class="topBtn" onclick="toggleSound()" id="soundBtn">🔊</button>
+      <button class="topBtn" onclick="checkKey(true)" id="keyBtn">🔑</button>
+    </div>
+  </div>
+  <div id="soundPop">
+    <div class="soundRow">
+      <div class="soundLabel"><span>🎵</span> MUSIC</div>
+      <div class="sliderWrap">
+        <input type="range" min="0" max="100" value="70" id="musicVol" oninput="setMusicVol(this.value)">
+        <button class="muteBtn" id="musicMuteBtn" onclick="toggleMusicMute()">MUTE</button>
+      </div>
+    </div>
+    <div class="soundRow">
+      <div class="soundLabel"><span>🔊</span> SOUNDS</div>
+      <div class="fxBtns">
+        <button class="fxBtn" onclick="setFX('low')" id="fxLow">LOW</button>
+        <button class="fxBtn active" onclick="setFX('mid')" id="fxMid">MID</button>
+        <button class="fxBtn" onclick="setFX('high')" id="fxHigh">HIGH</button>
+        <button class="fxBtn" onclick="setFX('off')" id="fxOff">MUTE</button>
+      </div>
+    </div>
+  </div>
+  <div id="ringBar"></div>
+  <div id="main"></div>
+  <div id="nav">
+    <button class="navBtn active" onclick="switchTab('team')" id="navTeam"><span class="navIco">👥</span>TEAM</button>
+    <button class="navBtn" onclick="switchTab('store')" id="navStore"><span class="navIco">🗺️</span>STORE</button>
+    <button class="navBtn" onclick="switchTab('train')" id="navTrain"><span class="navIco">🚂</span>TRAIN</button>
+    <button class="navBtn" onclick="switchTab('dashboard')" id="navDash"><span class="navIco">📊</span>DASH</button>
+    <button class="navBtn" onclick="switchTab('battle')" id="navBattle"><span class="navIco">⚔️</span>BATTLE</button>
+    <button class="navBtn" onclick="openAdvisor()" id="navAdvisor"><span class="navIco">🔥</span>ADVISOR</button>
+  </div>
+  <div id="resetBar">
+    <button id="resetCancelBtn" onclick="cancelReset()">CANCEL</button>
+    <button id="resetBarBtn" onclick="handleResetTap()">🔄 NEW RUN</button>
+  </div>
+</div>
+
+<!-- AI OVERLAY -->
+
+<div id="aiOverlay">
+  <div id="aiHead">
+    <div>
+      <div id="aiTitle">🔥 ADVISOR</div>
+      <div style="font-size:10px;color:var(--muted);letter-spacing:1px">AI STRATEGY COUNSEL</div>
+    </div>
+    <button class="closeBtn" onclick="closeAdvisor()">✕ CLOSE</button>
+  </div>
+  <div id="aiMsgs"></div>
+  <div id="aiFooter">
+    <textarea id="aiInput" placeholder="Ask the Advisor anything about your run…" onkeydown="aiKD(event)" rows="1"></textarea>
+    <div class="aiBtns">
+      <button class="aiBtn share" onclick="shareRun()">📋 SHARE RUN</button>
+      <button class="aiBtn send" onclick="sendAI()" id="aisend">SEND ↑</button>
+    </div>
+    <div class="aiBtns" style="margin-top:6px">
+      <button class="aiBtn win" onclick="endRun('win')">🏆 WIN DEBRIEF</button>
+      <button class="aiBtn lose" onclick="endRun('loss')">💀 LOSS DEBRIEF</button>
+      <button class="aiBtn" style="background:rgba(0,0,0,0.3);border-color:var(--border);color:var(--muted)" onclick="exportLog()">💾 EXPORT</button>
+    </div>
+  </div>
+</div>
+
+<!-- KEY MODAL -->
+
+<div id="keyMod" class="h">
+  <div class="keyBox">
+    <div class="cardTitle"><span class="ico">🔑</span>ANTHROPIC API KEY</div>
+    <p style="font-size:12px;color:var(--muted);line-height:1.5">Required for the Advisor tab. Your key is stored locally in your browser only.</p>
+    <div id="keyStatus" style="display:none;border-radius:8px;padding:8px 12px;margin:8px 0;font-size:12px;font-weight:700;letter-spacing:0.5px;align-items:center;gap:8px;"></div>
+    <input type="password" id="keyInput" placeholder="sk-ant-…" />
+    <div style="display:flex;gap:8px">
+      <button class="nextBtn" style="margin:0" onclick="saveKey()">SAVE KEY</button>
+      <button class="nextBtn" style="margin:0;background:rgba(255,255,255,0.05);border-color:var(--border)" onclick="closeKeyMod()">CANCEL</button>
+    </div>
+  </div>
+</div>
+
+<!-- UNIT CONTEXT MODAL -->
+
+<div id="unitMod" class="h">
+  <div class="unitBox" id="unitBoxInner"></div>
+</div>
+
+<!-- ADD UNIT MODAL -->
+
+<div id="addMod" style="position:fixed;inset:0;z-index:350;background:rgba(0,0,0,0.85);display:none;align-items:flex-end;justify-content:center">
+  <div class="unitBox" id="addBoxInner"></div>
+</div>
+
+<audio id="bgAudio" loop style="display:none"></audio>
+
+<script>
+// ═══════════════════════════════════════════════════════════════
+// DATA
+// ═══════════════════════════════════════════════════════════════
+const SAVE_KEY = 'mt_run_v5';
+
+const CLANS = {
+  hellhorned:{full:'Hellhorned',emoji:'😈',color:'#ff2020',desc:'Rage & Multistrike. Raw demonic power.',champion:'Hornbreaker Prince',exiled:'Shardtail Queen'},
+  awoken:    {full:'Awoken',emoji:'🌿',color:'#30d060',desc:'Regen, Spikes & Healing. Sustained defense.',champion:'The Sentient',exiled:'Wyldenten'},
+  stygian:   {full:'Stygian Guard',emoji:'❄️',color:'#4488ff',desc:'Frostbite & Incant. Spell-based scaling.',champion:'Tethys Titansbane',exiled:'Solgard the Martyr'},
+  umbra:     {full:'Umbra',emoji:'🌑',color:'#8020c0',desc:'Morsels & Devour. Exponential stat growth.',champion:'Penumbra',exiled:'Primordium'},
+  melting:   {full:'Melting Remnant',emoji:'🕯️',color:'#ff8c00',desc:'Reform & Burnout. Death is not the end.',champion:'Rector Flicker',exiled:'Little Fade'},
+  wurmkin:   {full:'Wurmkin',emoji:'🐛',color:'#00e5c0',desc:'Charged Echoes & Reap. DLC clan.',champion:'Spine Chief',exiled:'Echowright'}
+};
+
+// FIX #3: Little Fade removed from Hellhorned — she is Melting Remnant exiled only
+const CHAMPIONS = {
+  hellhorned:[
+    {id:'hornbreaker',name:'Hornbreaker Prince',emoji:'😈',paths:[
+      {id:'brawler',name:'Brawler',desc:'Adds Multistrike. Every attack procs Rage and Slay bonuses — best path for raw DPS scaling.'},
+      {id:'reaper',name:'Reaper',desc:'Slay: gain +10 ATK permanently. High burst, needs frontline protection to stack kills.'},
+      {id:'wrathful',name:'Wrathful',desc:'Slay: +Armor. Revenge: +Rage. Balanced scaling. Mix with Brawler for Multistrike Slay synergy.'}
+    ]},
+    {id:'shardtail',name:'Shardtail Queen',emoji:'👑',exiled:true,paths:[
+      {id:'imp_parade',name:'Imp Parade',desc:'Resolve: generate a free Imp each turn. Imps cost -1 on her floor. Best for buffing floor units via Welder Helper spam.'},
+      {id:'royalty',name:'Royalty',desc:'Rally: +10 ATK permanently each time a unit is played on her floor. Stack via cheap/Endless imps.'},
+      {id:'imperialist',name:'Imperialist',desc:'Action: sacrifice all Imps on floor to deal damage-per-Imp to all enemies. Wave clear + backline snipe.'}
+    ]}
+  ],
+  awoken:[
+    {id:'sentient',name:'The Sentient',emoji:'🌿',paths:[
+      {id:'explosive',name:'Explosive',desc:'Rejuvenate: deal 20–60 damage to front enemy. Turns every heal into a weapon. Best with cheap heal spam.'},
+      {id:'cultivating',name:'Cultivating',desc:'Draw +1 card per turn. Revenge: Cultivate — buff +ATK/+HP to the lowest-HP unit behind her.'},
+      {id:'bristling',name:'Bristling',desc:'Gains Spikes 10–40. Backline enemies die on contact. Most reliable path for defensive scaling.'}
+    ]},
+    {id:'wyldenten',name:'Wyldenten',emoji:'🌳',exiled:true,paths:[
+      {id:'thornlord',name:'Thornlord',desc:'Summon: add 3 Sting spells to hand. Incant: +1 ATK permanently. Massive ATK scaling via spell spam.'},
+      {id:'strangler',name:'Strangler',desc:'Sweep (hits all enemies on floor). Strike: applies Rooted to target. Wall + wave control specialist.'},
+      {id:'predator',name:'Predator',desc:'All friendly units on floor gain Quick. Wyldenten gains +1 Multistrike per upgrade. Fastest kills.'}
+    ]}
+  ],
+  stygian:[
+    {id:'tethys',name:'Tethys Titansbane',emoji:'❄️',paths:[
+      {id:'chillwind',name:'Chillwind',desc:'Incant: apply Frostbite to front enemy. Scales with spell count. Best Frostbite stacker for boss kills.'},
+      {id:'handheld_totem',name:'Handheld Totem',desc:'Gains Sweep (hits entire row). Attacks apply Spell Weakness. Best backline wipe path.'},
+      {id:'conduit',name:'Conduit',desc:'Incant: reduce cost of damage spells in hand. At level 3 nearly all spells cost 0. Best spell-engine path.'}
+    ]},
+    {id:'solgard',name:'Solgard the Martyr',emoji:'🛡️',exiled:true,paths:[
+      {id:'direchannel',name:'Direchannel',desc:'Action: deal 3→7 damage per Shard to front enemy. Put behind a tank and spam spells for chip damage.'},
+      {id:'coldchannel',name:'Coldchannel',desc:'Revenge: apply Frostbite 1→2 per Shard to all enemies when hit. High-risk frontliner with huge Frostbite output.'},
+      {id:'titanchannel',name:'Titanchannel',desc:'Starts Phased (invincible). Incant to accumulate Shards and unphase. Reaches 45→210 ATK/HP. Most consistent path.'}
+    ]}
+  ],
+  umbra:[
+    {id:'penumbra',name:'Penumbra',emoji:'🌑',paths:[
+      {id:'architect',name:'Architect',desc:'Summon abilities triggered on play. Buffs allies and Morsels on summon. Best support path for Morsel-heavy decks.'},
+      {id:'monstrous',name:'Monstrous',desc:'Gains Trample and Lifesteal. Pure ATK scaling damage dealer. Takes 6 capacity at max. Best boss killer in Umbra.'},
+      {id:'glutton',name:'Glutton',desc:'Gorge: +9 ATK and +4 HP per unit eaten. Scales exponentially mid-battle. Best combined with Morsel spam.'}
+    ]},
+    {id:'primordium',name:'Primordium',emoji:'💜',exiled:true,paths:[
+      {id:'superfood',name:'Superfood',desc:'When eaten: transfers ATK/HP AND copies status effects (Rage, Spikes, etc.) to eater. Best path — status transfer is devastating.'},
+      {id:'stalwart_snack',name:'Stalwart Snack',desc:'Increases Buffet count (+2/+3/+4 extra eats). Primordium survives more consumptions transferring stats many times.'},
+      {id:'aggressive_edible',name:'Aggressive Edible',desc:'Gives high ATK bonus to the unit that eats Primordium (+7/+17/+37). Best early-game damage injection.'}
+    ]}
+  ],
+  melting:[
+    {id:'rector',name:'Rector Flicker',emoji:'🕯️',paths:[
+      {id:'burn_bright',name:'Burn Bright',desc:'Gains Burnout 3 and massive stats (+40/+40 at L1). Needs Reform support. Powerhouse boss killer.'},
+      {id:'accumulator',name:'Accumulator',desc:'Harvest: +1→+4 ATK and +5→+20 HP per death on his floor. Scales from unit deaths. Best with dying Imps or Dregs cycling.'},
+      {id:'dark_calling',name:'Dark Calling',desc:'Reforms 2 random consumed units each turn with +5→+15 ATK bonus on reform. Recycling engine.'}
+    ]},
+    // FIX #3: Little Fade is correctly only here in melting (her proper clan)
+    {id:'little_fade',name:'Little Fade',emoji:'🕯️',exiled:true,paths:[
+      {id:'fire_light',name:'Fire Light',desc:'On death: grant +5 max HP and Burnout stacks to all allies. Support path — better paired with Rage generators.'},
+      {id:'eternal_flame',name:'Eternal Flame',desc:'Gains Endless and Quick. Scales ATK on each death/Reform cycle (+25→+140 ATK). Best sustained damage path.'},
+      {id:'little_icarus',name:'Little Icarus',desc:'Gains +ATK for every kill. Massive mid-battle ATK spike if positioned to secure kills. Best boss finisher.'}
+    ]}
+  ],
+  wurmkin:[
+    {id:'spine_chief',name:'Spine Chief',emoji:'🐛',paths:[
+      {id:'decayer',name:'Decayer',desc:'Reap: deal damage per Charged Echo on floor. Stacks Reap for massive floor-clear DoT. Best vs. Relentless bosses.'},
+      {id:'corruptor',name:'Corruptor',desc:'Incant: all friendly units on floor gain +ATK equal to Charged Echoes. Best path — explosive ATK scaling.'},
+      {id:'infector',name:'Infector',desc:'Attacks add a Charged Echo to floor. Converts attacks into echo generation. Feeds Decayer/Corruptor synergies passively.'}
+    ]},
+    {id:'echowright',name:'Echowright',emoji:'🔮',exiled:true,paths:[
+      {id:'shellsmith',name:'The Shellsmith',desc:'Etch (on Consume): grant +4→+16 Armor to all friendly units on floor. Strong sustain path.'},
+      {id:'marshlord',name:'The Marshlord',desc:'Etch: summon a Bog Chrysalis egg. Eggs hatch 1 Shell faster per Consume. Snowballs with egg units.'},
+      {id:'repeater',name:'The Repeater',desc:'Etch: return a random Consume spell from consume pile to hand. At level 3 returns 2 spells. Recycling engine.'}
+    ]}
+  ]
+};
+
+// FIX #4: Seraph variant names now CONSISTENT between ENEMIES data and dashboard
+// Using exact wiki names: 'Temperant', 'Patient', 'Chaste', 'Diligent'
+// Correct mechanics per wiki: Temperant=Sap, Patient=Melee Weakness+ATK scaling, Chaste=halves buffs/debuffs, Diligent=Consumes first spell
+const ENEMIES = {
+  minor_bosses:[
+    {name:'Chains the Sighted',ring:1,atk_c1:4,hp_c1:130,atk_c25:5,hp_c25:150,
+     abilities:['Relentless','Resolve: Add Weight of Contrition to draw pile'],
+     counter:'Weight of Contrition clogs your hand. Keep deck slim (20 cards) to minimize impact. High burst to kill fast.',emoji:'⛓️'},
+    {name:'Discipled Inquisitor',ring:1,atk_c1:4,hp_c1:130,atk_c25:5,hp_c25:150,
+     abilities:['Relentless'],
+     counter:'Straightforward tank boss. Stack your front unit with Rage or Spikes before it arrives.',emoji:'⚔️'},
+    {name:'Highpriest to the Light',ring:2,atk_c1:5,hp_c1:170,atk_c25:6,hp_c25:190,
+     abilities:['Relentless','Sweep'],
+     counter:'Sweep hits ALL units on the floor. Keep fragile units on different floors. Single-unit floor strategies excel.',emoji:'✨'},
+    {name:'Last Knight of the Disciples',ring:2,atk_c1:7,hp_c1:190,atk_c25:8,hp_c25:210,
+     abilities:['Relentless'],
+     counter:'High ATK hits hard. Front unit needs 200+ HP or Damage Shield at C25. Burst it down.',emoji:'🛡️'},
+    {name:'The Steel Slate',ring:2,atk_c1:3,hp_c1:200,atk_c25:4,hp_c25:220,
+     abilities:['Relentless','Spikes 2'],
+     counter:'Spikes 2 punishes every attack your units make. Use high-HP units or Armor. Spell-damage builds shine here.',emoji:'🗿'},
+    {name:'Pyrelight Master',ring:4,atk_c1:6,hp_c1:600,atk_c25:7,hp_c25:640,
+     abilities:['Relentless','Resolve: Gain +5 ATK'],
+     counter:'ATK scales up in Relentless phase. Have your boss-kill package ready before Relentless triggers.',emoji:'🔆'},
+    {name:'The Porcupine',ring:4,atk_c1:12,hp_c1:500,atk_c25:13,hp_c25:540,
+     abilities:['Relentless'],
+     counter:'High ATK. Ensure frontline has 550+ HP at C25. Damage Shield helps.',emoji:'🦔'},
+    {name:'Thoughtbinder',ring:4,atk_c1:10,hp_c1:475,atk_c25:11,hp_c25:515,
+     abilities:['Relentless','Slay: Add Self-Mutilation to draw pile'],
+     counter:'Self-Mutilation cards added on each kill poison your deck mid-fight. Kill in one rotation if possible.',emoji:'🧠'},
+    {name:'Sower of Sorrow',ring:5,atk_c1:8,hp_c1:750,atk_c25:9,hp_c25:790,
+     abilities:['Relentless','Sweep','Lifesteal 10'],
+     counter:'Sweep clears floors. Lifesteal 10 lets it heal significantly. Single-floor strategy with very high HP unit.',emoji:'😢'},
+    {name:'The Crystalcloak',ring:5,atk_c1:12,hp_c1:550,atk_c25:13,hp_c25:590,
+     abilities:['Relentless','Stealth 8'],
+     counter:'8 turns of Stealth — cannot be targeted. Use sustain, chump blockers, or wait it out. AoE spells bypass Stealth.',emoji:'💎'},
+    {name:'The Self-Made Harpy',ring:5,atk_c1:4,hp_c1:700,atk_c25:5,hp_c25:740,
+     abilities:['Relentless','Multistrike 4'],
+     counter:'Multistrike 4 = 5 total hits per attack. Front unit needs 300+ HP or Damage Shield. Sap/Daze reduce the damage.',emoji:'🦅'},
+    {name:'Living Armor',ring:7,atk_c1:5,hp_c1:1250,atk_c25:6,hp_c25:1330,
+     abilities:['Relentless','Revenge: Gain +1 ATK'],
+     counter:'Gains ATK every time it takes damage in Relentless. Kill it in as few attacks as possible. Frostbite or burst damage ideal. DO NOT chip it down slowly.',emoji:'🛡️'},
+    {name:'Nephil the Wingless General',ring:7,atk_c1:25,hp_c1:1150,atk_c25:26,hp_c25:1230,
+     abilities:['Relentless','Trample'],
+     counter:'Trample bypasses your frontline to hit backline units. Keep your backline healthy. Rooted units are immune to Trample.',emoji:'👹'}
+  ],
+  major_bosses:[
+    {name:'Daedalus, the Professor',ring:3,emoji:'🤖',atk_c1:9,hp_c1:450,atk_c25:9,hp_c25:600,
+     variants:[
+       {name:'Bomb Detonator',abilities:['Relentless','Places bombs that deal AoE damage'],counter:'Position units to minimize bomb splash. Single floor stacking risky.'},
+       {name:'Shield Bomber',abilities:['Relentless','Bombs have Damage Shield'],counter:'Bombs block damage to themselves. Need pierce or waiting for shield to clear.'},
+       {name:'Martyr Bomber',abilities:['Relentless','Enemies deal 1 dmg to front ally on death'],counter:'Chip damage from every kill. High HP frontline absorbs. AoE clears help.'}
+     ]},
+    {name:'Talos, the Architect',ring:3,emoji:'🏛️',atk_c1:7,hp_c1:450,atk_c25:7,hp_c25:600,
+     variants:[
+       {name:'Builder',abilities:['Relentless','Constructs barriers each turn'],counter:'Destroy barriers before they accumulate. Piercing spells bypass.'},
+       {name:'Fortifier',abilities:['Relentless','Grants Armor to all enemies each turn'],counter:'Front-load damage before Armor stacks. Spell damage ignores Armor.'},
+       {name:'Reconstructor',abilities:['Relentless','Rebuilt enemies return with bonus HP'],counter:'Focus Talos directly. Let small enemies pass if needed.'}
+     ]},
+    {name:'Archus, Darkness Incarnate',ring:6,emoji:'🌑',atk_c1:25,hp_c1:1600,atk_c25:25,hp_c25:1900,
+     variants:[
+       {name:'Void Touched',abilities:['Relentless','Applies Darkness stacks reducing ATK'],counter:'Regen or Holdover heals maintain effectiveness. Kill fast.'},
+       {name:'Shadow Burst',abilities:['Relentless','Deals burst shadow damage to all floors'],counter:'High HP across floors. Don\'t cluster all units on one floor.'},
+       {name:'Umbral Drain',abilities:['Relentless','Drains HP from your units to heal'],counter:'High DPS to prevent sustained healing. Frostbite/Spell Weakness ideal.'}
+     ]},
+    {name:'Fel, the Wings of Light',ring:6,emoji:'👼',atk_c1:20,hp_c1:1300,atk_c25:20,hp_c25:1600,
+     variants:[
+       {name:'Eternal Crest',abilities:['Relentless','Multistrike 1','Spawns Lightwings each turn'],counter:'Multistrike + summons. Need high HP front unit + AoE for wings.'},
+       {name:'Scouring Crest',abilities:['Relentless','Multistrike 1','Sweep: damages all units on floor'],counter:'Sweep variant. Single powerful unit preferred over spread.'},
+       {name:'Wrath Crest',abilities:['Relentless','Multistrike 2 at high Pact Shards'],counter:'At 50+ shards gains extra Multistrike. Limit shards or prepare massive HP.'}
+     ]},
+    // FIX #4: Seraph variant names match exactly what dashboard uses
+    // Correct abilities per wiki: Temperant=Sap, Patient=Melee Weakness+scales on spells/summons, Chaste=halves buffs/debuffs, Diligent=Consumes first spell
+    {name:'Seraph',ring:8,emoji:'😇',atk_c1:30,hp_c1:2300,atk_c25:30,hp_c25:4000,
+     variants:[
+       {name:'Temperant',
+        abilities:['Relentless','Pre-Relentless: Applies Sap to your units each turn','Gains Armor/Multistrike with Pact Shards'],
+        counter:'Sap reduces your units\' ATK. Don\'t rely solely on Strike-triggered abilities from zero-ATK units. Multistrike builds suffer most — have enough base ATK to still deal damage through Sap. Stack attack naturally before Relentless phase begins.',
+        special:'Lightwings spawn every turn — kill Wings FIRST each turn, then hit Seraph.'},
+       {name:'Patient',
+        abilities:['Relentless','Pre-Relentless: Applies Melee Weakness to front unit','Gains ATK per spell cast & per unit summoned (with shards: gains Trample at 130)'],
+        counter:'Melee Weakness doubles damage your front unit takes. Do NOT cast spells in the lane Seraph occupies or he grows stronger. Kill backline units from other floors. Damage Shield completely negates Melee Weakness. Silence/Daze counters him hard.',
+        special:'DO NOT cast spells while Seraph is on your floor — each spell cast gives him ATK. At 130 Pact Shards he gains Trample.'},
+       {name:'Chaste',
+        abilities:['Relentless','Pre-Relentless: Halves all buffs and debuffs on floor each turn','Features Pyrewings that drain your Ember'],
+        counter:'Halving buffs means Frostbite, Spikes, and Rage stacks are constantly erased. If using a buff-based build, spam buffs every turn to maintain numbers. Switch to raw damage / Armor builds. Seraph stops cleansing once Relentless begins — save best buff cards for then.',
+        special:'Pyrewings drain your Ember — kill or Sap/Daze them before they drain your turn.'},
+       {name:'Diligent',
+        abilities:['Relentless','Pre-Relentless: First spell you play each turn Consumes','Shuffles Vengeful Shards into deck. Features Purifiers.'],
+        counter:'Your first spell each turn is permanently consumed. Keep disposable/Consume spells as your first play each turn. Actually benefits Wurmkin (Etch on Consume). Have unit-based damage as backup. Large decks at C25 make this easier since you have filler spells to burn.',
+        special:'Have backline removal dealing 10+ damage to handle Purifiers that appear in waves.'}
+     ]},
+    {name:'The Last Divinity',ring:9,dlc:true,emoji:'👁️',atk_c1:10,hp_c1:2500,atk_c25:10,hp_c25:4000,
+     variants:[{
+       name:'The Last Divinity',
+       abilities:['Sweep (Top Floor)','Multistrike 1 (Mid Floor)','Trample (Bottom Floor)','Relentless all floors simultaneously','Spawns Ring 1-7 bosses as minions'],
+       counter:'Spans all 3 floors at once. Top: Sweep — one tanky unit only. Mid: Multistrike 1 — need 400+ HP. Bottom: Trample — Rooted units immune. Must kill entire HP pool.',
+       special:'Spawns actual Ring bosses as minions mid-fight. Must kill bosses in one turn or they reach Pyre.'
+     }]}
+  ]
+};
+
+const COV_PENALTIES = [
+  {rank:1, name:'Enemy Scaling Begins',cat:'enemy',short:'Major Bosses +200-1301 HP, +1 ATK. Starting deck +5 random cards.'},
+  {rank:2, name:'Deadweight Added',cat:'deck',short:'1x Deadweight (0-cost filler) added to starting deck.'},
+  {rank:3, name:'More Enemies (Major)',cat:'density',short:'Major battle waves gain additional enemy units.'},
+  {rank:4, name:'Minor Boss ATK +1',cat:'enemy',short:'All minor bosses gain +1 ATK.'},
+  {rank:5, name:'More Enemies (Minor)',cat:'density',short:'Minor battle waves also gain additional enemies.'},
+  {rank:6, name:'Extra Primary Starter',cat:'deck',short:"Another copy of your primary clan's basic spell added to starting deck."},
+  {rank:7, name:'Heavy Enemy ATK Up',cat:'enemy',short:'Heavy enemies +1/2 ATK. Support enemies +1 ATK.'},
+  {rank:8, name:'Extra Allied Starter',cat:'deck',short:"Another copy of allied clan's basic spell added to starting deck."},
+  {rank:9, name:'Pyre Starts at 75 HP',cat:'pyre',short:'Pyre takes 20 damage at run start. Starts at 75/95 HP.'},
+  {rank:10,name:'Emberdrain on Top Floor',cat:'structural',short:'First unit on top floor each turn gains Emberdrain 1.'},
+  {rank:11,name:'Merchant Reroll +20%',cat:'economy',short:'Rerolling merchant offerings costs 20% more gold.'},
+  {rank:12,name:'Major Boss HP Up (I)',cat:'enemy',short:'Major Bosses +75/150/350 HP.'},
+  {rank:13,name:'2nd Extra Primary Starter',cat:'deck',short:'Third copy of primary clan starter spell in starting deck.'},
+  {rank:14,name:'Minor Boss HP Up (I)',cat:'enemy',short:'Minor Bosses +10/20/40 HP.'},
+  {rank:15,name:'2nd Extra Allied Starter',cat:'deck',short:'Third copy of allied clan starter spell in starting deck.'},
+  {rank:16,name:'Merchant Purge +20%',cat:'economy',short:'Purging cards at merchants costs 20% more.'},
+  {rank:17,name:'Second Deadweight',cat:'deck',short:'2nd Deadweight added. Starting deck has 2 dead draws.'},
+  {rank:18,name:'Merchant Goods +20%',cat:'economy',short:'All card and artifact purchases cost more gold.'},
+  {rank:19,name:'Support Enemy ATK Up',cat:'enemy',short:'Support enemies +2/3 ATK. Backline units hit harder.'},
+  {rank:20,name:'Middle Floor -1 Capacity',cat:'structural',short:'Middle train floor permanently loses 1 unit slot.'},
+  {rank:21,name:'Major Boss HP Up (II)',cat:'enemy',short:'Major Bosses +75/150/350 HP again (stacks with C12).'},
+  {rank:22,name:'Minor Boss HP Up (II)',cat:'enemy',short:'Minor Bosses +10/20/40 HP again (stacks with C14).'},
+  {rank:23,name:'Heavy Enemy HP Up',cat:'enemy',short:'Heavy enemies +5/10/30 HP. Front line much tankier.'},
+  {rank:24,name:'Pyre Starts at 55 HP',cat:'pyre',short:'Another 20 Pyre damage at start. Combined: 55/95 HP.'},
+  {rank:25,name:'Seraph Final Scaling',cat:'enemy',short:'Seraph +1000 HP. DLC: Last Divinity +1500 HP.'}
+];
+
+const COV_CUPS = [
+  {name:'Imp Cup',range:[1,9],emoji:'👿',desc:'Learn basics. Deck thinning starts to matter.'},
+  {name:'Inferno Cup',range:[10,19],emoji:'🔥',desc:'Economy pressure. Emberdrain. Scaling mandatory.'},
+  {name:'Crucible Cup',range:[20,24],emoji:'⚔️',desc:'Middle floor lost. Every mistake punished.'},
+  {name:'Herzal Cup',range:[25,25],emoji:'💀',desc:'Pyre at 55 HP. Seraph +1000 HP. No slack.'}
+];
+
+const RINGS = [
+  {ring:1,type:'minor',name:'Limbo',notes:'First ring. Setup ring. Acquire core spells. No special events.',boss_options:['Chains the Sighted','Discipled Inquisitor'],major:false},
+  {ring:2,type:'minor',name:"Bogwurm's Ruins",notes:'Unit Banner guaranteed. Prioritize removing Train Stewards.',boss_options:['Highpriest to the Light','Last Knight of the Disciples','The Steel Slate'],major:false},
+  {ring:3,type:'major',name:'Wildwood Forest',notes:'First major boss. Map known at run start.',boss_options:['Daedalus, the Professor','Talos, the Architect'],major:true},
+  {ring:4,type:'minor',name:'Fell Caverns',notes:'Second Unit Banner. Core mid-game power spike.',boss_options:['Pyrelight Master','The Porcupine','Thoughtbinder'],major:false},
+  {ring:5,type:'minor',name:'Scorched Steppes',notes:'Last Unit Banner. Hardest minor bosses. High counter-strategy required.',boss_options:['Sower of Sorrow','The Crystalcloak','The Self-Made Harpy'],major:false},
+  {ring:6,type:'major',name:'Styx Sea',notes:'Second major boss. Begin building boss-kill package now.',boss_options:['Archus, Darkness Incarnate','Fel, the Wings of Light'],major:true},
+  {ring:7,type:'minor',name:'Inner Rings',notes:'No more Unit Banners. Economy tightens. Finalize deck.',boss_options:['Living Armor','Nephil the Wingless General'],major:false},
+  {ring:8,type:'major',name:"Heaven's Gate",notes:'Seraph. The final test. Known variant at run start.',boss_options:['Seraph'],major:true},
+  {ring:9,type:'major',name:'The Last Divinity',notes:'DLC only. Requires 100+ Pact Shards. Spans all 3 floors.',boss_options:['The Last Divinity'],major:true,dlc:true}
+];
+
+const TEAM_RECS = [
+  {combo:'Stygian Guard + Awoken',primary:'stygian',allied:'awoken',tier:'S',
+   why:'Frostbite stacks deal exponential damage against high-HP bosses. Awoken Regen keeps units alive through extra wave pressure at C25.',
+   path:'Tethys: Chillwind path. Sentient: Bristling or Cultivating. Stack 800+ Frost for Seraph.',
+   weakness:'Requires 6-8 rings to fully set up Frostbite engine. Fragile in early rings.',
+   dlc:'Stygian primary rated "very strong without DLC, very rough with". Monitor Pact Shard count carefully.',
+   seraph:'Frostbite kills Seraph before Relentless. Even Temperant variant dies to 800+ stacked Frost.'},
+  {combo:'Hellhorned + Stygian Guard',primary:'hellhorned',allied:'stygian',tier:'S',
+   why:'Hellhorned raw Rage/Multistrike damage plus Stygian Frostbite utility for boss kills.',
+   path:'Hornbreaker: Brawler path. Prioritize Horn Break (pierce), Rage-granting spells, Frost Spike from Stygian side.',
+   weakness:'Less healing than Awoken combos. Sustained wave damage can be rough at C20+.',
+   dlc:'Consistent at all Pact Shard levels.',
+   seraph:'Rage-stacked Hornbreaker + Frostbite from Stygian side handles all Seraph variants.'},
+  {combo:'Little Fade + Hellhorned',primary:'melting',allied:'hellhorned',tier:'S',
+   why:'Little Fade with Rage stacks from Hellhorned transfers buffs through Reform cycles. Solo-boss capable by Ring 5.',
+   path:'Little Fade: Eternal Flame path. Hellhorned provides cheap Rage cards and Imp fodder.',
+   weakness:'Complex Burnout management. Bad timing at C25 with extra enemies can cascade.',
+   dlc:'Infusion via Pact Shards dramatically boosts Fade.',
+   seraph:'Rage-stacked Fade in Relentless phase. Have Imps to protect her early turns.'},
+  {combo:'Little Fade + Awoken',primary:'melting',allied:'awoken',tier:'S',
+   why:'Awoken Regen keeps Fade alive between Burnout resets. Spikes on Fade reflects damage. One of the highest single-unit damage outputs.',
+   path:'Little Fade: Eternal Flame path. Awoken: Healing Bloom, Spikes generators, Regen spells.',
+   weakness:'Seraph Diligent variant Consumes your key Regen spells. Have backup.',
+   dlc:'Awoken Regen very valuable at high Pact Shard levels with extra enemies.',
+   seraph:'Spikes Fade in Relentless is devastating. Seraph Chaste halves Spikes — keep reapplying.'},
+  {combo:'Awoken + Stygian Guard',primary:'awoken',allied:'stygian',tier:'A',
+   why:'The Sentient builds massive Regen and Spike self-sustaining engine. Stygian adds Frostbite for boss burst.',
+   path:'Sentient: Bristling path for Spikes. Stygian: Frostbite spells for boss kill.',
+   weakness:'More card draw setup than Stygian primary. Slower engine building.',
+   dlc:'Performs well at most Pact Shard levels.',
+   seraph:'Spikes on Sentient + Frostbite finisher. All variants beatable.'},
+  {combo:'Umbra + Stygian Guard',primary:'umbra',allied:'stygian',tier:'A',
+   why:'Penumbra with Morsel scaling reaches astronomical ATK. Crucible Warden + Morselmaker creates a solo boss killer by Ring 5-6.',
+   path:'Penumbra: Glutton path. Prioritize Morselmaker and MorselMaster. Crucible Warden as secondary unit.',
+   weakness:'Without DLC performs better. Pact Shard penalties hit Umbra economy harder.',
+   dlc:'Caution: Last Divinity DLC adds extra enemies that complicate Morsel timing.',
+   seraph:'Glutton Penumbra at Ring 7+ should have 300+ ATK. Seraph dies fast.'},
+  {combo:'Hellhorned + Awoken',primary:'hellhorned',allied:'awoken',tier:'A',
+   why:'Raw Hellhorned combat power with Awoken buffing spells. Holdover Awoken spells provide passive buffs without hand space.',
+   path:'Hornbreaker: Brawler or Wrathful. Awoken: Restore, Healing Bloom, Spikes/Armor generators.',
+   weakness:'Seraph Diligent variant Consumes key Awoken buff spells. Seraph Chaste strips buffs.',
+   dlc:'Consistent performer at all shard levels.',
+   seraph:'Spikes + Armor on Rage-stacked Hornbreaker. Watch for buff-stripping Seraph Chaste.'},
+  {combo:'Stygian Guard + Hellhorned',primary:'stygian',allied:'hellhorned',tier:'A',
+   why:'Tethys scales enormously with Frostbite and Incant triggers. Hellhorned provides cheap Rage-applying cards and Imp fodder for Incant triggering.',
+   path:'Tethys: Chillwind path. Hellhorned: Rage spells for Tethys, Imp generation for Incant triggers.',
+   weakness:'DLC: Tethys rated "very rough with DLC". Limit Pact Shard intake.',
+   dlc:'Without DLC: arguably best single clan combo in game. With DLC: keep shards low.',
+   seraph:'Tethys Frostbite engine handles Seraph. Start stacking Frost from Ring 1.'},
+  {combo:'Melting Remnant + Any',primary:'melting',allied:'any',tier:'B',
+   why:'Rector Flicker can solo most bosses. Reform means he resets not dies. Scales to 145/145 by 3rd level up.',
+   path:'Rector: Burn Bright path for high damage. Best allied: Hellhorned (Rage/Armor) or Awoken (Healing).',
+   weakness:'Single-attack-per-turn. Cannot clear multiple low-HP units efficiently.',
+   dlc:'Reform is uniquely valuable at C25 with 55 HP Pyre.',
+   seraph:'Kill Seraph in 1-2 Relentless turns via Burnout cycling. Diligent variant eats your key spells.'}
+];
+
+// ═══════════════════════════════════════════════════════════════
+// ARTIFACT DATABASE — verified against Monster Train wiki & guides
+// Sources: artifacts available at Herzal's Hoard, Merchant of Trinkets,
+//          boss drops (Ring 3 & 6), Concealed Caverns events
+// ═══════════════════════════════════════════════════════════════
+
+// CLANLESS artifacts (available to all clan combos)
+const ARTIFACTS_CLANLESS = [
+  {name:'Forever Flame',effect:'Units cost -2 Ember.',priority:'S',note:'Universally powerful. Free 1-2 cost units, cheaper 3-cost.'},
+  {name:'Guild Marker',effect:'All merchant costs reduced by 25%.',priority:'S',note:'Compounds every upgrade purchase — best early economy artifact.'},
+  {name:'Hell\'s Banners',effect:'When you summon the 2nd unit in a turn, gain 3 Ember.',priority:'S',note:'Enables playing units then expensive spells same turn. Huge with Imps/Morsels.'},
+  {name:'Pyrestone Housing',effect:'Units gain an extra upgrade slot (3 total).',priority:'S',note:'Makes one unit a monster. Best if you can visit 2+ Merchants of Steel.'},
+  {name:'Lightstone Casing',effect:'Spells gain an extra upgrade slot (3 total).',priority:'S',note:'Best on cornerstone Holdover/Permafrost spells. Take early.'},
+  {name:'Improved Firebox',effect:'Gain 7 Ember on the first turn of each battle.',priority:'A',note:'Lets you deploy full floor + key spell turn 1. Snowballs early setup.'},
+  {name:'Jackstrips',effect:'Deal 2 damage to enemy units when they move between floors.',priority:'A',note:'Correct name is "Jackstrips" (not Jackstraws). Solid with Ascend/Descend spells.'},
+  {name:'Hammered Chestplates',effect:'All friendly units get +3 HP permanently.',priority:'A',note:'Retroactively buffs all placed units. Solid early, weaker late.'},
+  {name:'Concussive Coals',effect:'50% chance to Daze enemy units when they enter your train.',priority:'A',note:'Daze skips the enemy\'s next attack. Can save the Pyre against dangerous tanks.'},
+  {name:'Cleansing Water',effect:'50% chance to remove all Buff effects on enemy when it enters your train.',priority:'A',note:'Strips Armor, Rage, Damage Shield on entry. Best vs. Seraph Patient variant.'},
+  {name:'Iron Dropcage',effect:'Apply Dazed 3 to enemy units moved between floors outside Ascension phase.',priority:'A',note:'Best with Ascend/Descend spell builds. Neuters backline Purifiers and tanky frontliners.'},
+  {name:'Light\'s Gift',effect:'Apply Dazed to enemy units when they enter the floor below the Pyre Room.',priority:'B',note:'Free Daze in Pyre Room. Nice safety net but situational positioning matters.'},
+  {name:'Infused Mallet',effect:'25% chance to deal 5 damage to enemy units when they enter your train.',priority:'B',note:'Low proc rate but free chip damage across the whole run.'},
+  {name:'Precious Plating',effect:'Your Pyre gets +40 HP.',priority:'A',note:'Critical at C24 (Pyre starts at 55 HP). Essentially negates one big hit.'},
+  {name:'Pyrewall',effect:'Your Pyre starts each battle with Armor 15.',priority:'A',note:'Pyre Armor absorbs hits before HP. Best on deep Covenant runs.'},
+  {name:'Boon of the Blacksmith',effect:'Your Pyre gets +15 Attack.',priority:'B',note:'Pyre kills units entering the Pyre Room. More damage = more guaranteed kills.'},
+  {name:'Refracting Lenses',effect:'When a card with Consume is played, restore 5 Pyre HP.',priority:'B',note:'Best with high Consume-count decks (Umbra, Wurmkin, Stygian Surge).'},
+  {name:'Advanced Prototype',effect:'Train Steward units gain Damage Shield 2 and Multistrike 1.',priority:'B',note:'Only useful if you keep Stewards. Take only if Steward-focused or early economy is too thin to purge.'},
+  {name:'Wing Clippings',effect:'Cards with Consume have 50% chance to be discarded instead of consumed.',priority:'B',note:'Deck thinner for Consume-heavy builds. Frees Eternalstone slots elsewhere.'},
+  {name:'Winged Indulgence',effect:'All enemies have -1 Attack.',priority:'B',note:'Consistent global ATK reduction. Scales value with number of enemy attacks.'},
+  {name:'Winged Steel',effect:'When you play your 3rd card in a turn, draw 2.',priority:'A',note:'Near-guaranteed trigger most turns. Strong card draw engine for spell-heavy decks.'},
+  {name:'Volatile Gauge',effect:'When you draw a card, its cost is randomized 0-3 Ember. Draw +3 per turn.',priority:'B',note:'+3 draw per turn is excellent; randomized costs are the tradeoff. Use with cost-0 fallback spells.'},
+  {name:'Split Anvil',effect:'When you play a spell, spells in hand that cost less are reduced to 0 Ember this turn.',priority:'S',note:'Enables massive turns. Cast highest-cost spell first — all cheaper spells in hand become free.'},
+  {name:'Blood for Blood',effect:'When your Pyre kills a unit, restore 5 Pyre HP.',priority:'B',note:'Only triggers on Pyre Room kills. Better on high Pyre ATK builds.'},
+];
+
+// HELLHORNED clan artifacts
+const ARTIFACTS_HELLHORNED = [
+  {name:'Scorching Restraints',effect:'Friendly units enter each battle with Rage 3.',priority:'S',note:'Free Rage 3 on everything every battle. Stacks with Rage spells — S-tier Hellhorned artifact.'},
+  {name:'Scorched Steel',effect:'Friendly units enter each battle with Armor 5.',priority:'A',note:'5 free Armor on all units every battle. Great survivability for fragile Imps.'},
+  {name:'Collection of Tails',effect:'Rage does not decay between Rage triggers.',priority:'S',note:'Rage normally decays by 1 each time it triggers — this makes Rage permanent per battle. Devastating with Rage builds.'},
+  {name:'Resonant Shard',effect:'Rage adds +1 extra Attack per stack.',priority:'S',note:'Rage 5 now grants +6 ATK per hit instead of +5. Massive multiplier at high Rage values.'},
+  {name:'Grrrg\'s Goad',effect:'All Demon units gain Multistrike 1.',priority:'S',note:'Hornbreaker, Demon Fiend, and other Demons permanently gain Multistrike 1. S-tier Hellhorned win condition.'},
+  {name:'Consumed Crown',effect:'Friendly units gain +2 Attack on kill.',priority:'A',note:'Stacks permanently per kill per battle. Best on Multistrike units that secure many kills.'},
+  {name:'Ashes of the Fallen',effect:'Summon abilities trigger an additional time.',priority:'A',note:'Doubles all Summon-triggered effects. Best with Architect Penumbra or Imp summon builds.'},
+  {name:'The Unbroken Horn',effect:'Conserve Ember between turns.',priority:'S',note:'Unspent Ember carries over to next turn. Enables massive burst turns. One of the best artifacts in the game.'},
+];
+
+// AWOKEN clan artifacts
+const ARTIFACTS_AWOKEN = [
+  {name:'Gnarled Root',effect:'Apply +1 extra Spikes stack each time Spikes is applied.',priority:'S',note:'Spikes 5 becomes Spikes 6. Compounds throughout the run — S-tier Awoken scaling.'},
+  {name:'Petrified Crucible',effect:'Spikes deal +1 extra damage per stack.',priority:'S',note:'Spikes 20 now deals 21 damage per hit. Stacks with Gnarled Root. Core win condition.'},
+  {name:'Priory\'s Cloak',effect:'When a friendly unit is healed, deal damage to the front enemy equal to amount healed.',priority:'S',note:'Heal-damage mirror. Restoration Detonation now deals 60 damage. S-tier with Awoken heal spells.'},
+  {name:'Sap Tap',effect:'The first time each turn a friendly unit is healed, draw 1.',priority:'A',note:'Heal = draw. With Holdover Restore, draw every turn for free.'},
+  {name:'The Bloating Fungus',effect:'Regen restores +1 HP per stack per tick.',priority:'A',note:'Regen 5 now restores 6 HP per tick. Multiplicative with Regen upgrades.'},
+  {name:'Thorn Casing',effect:'Sting spells get +10 Magic Power and Piercing.',priority:'A',note:'Sting spells ignore Armor and Damage Shield. Great vs. heavily armored Ring 5+ enemies.'},
+  {name:'Channelheart',effect:'Sting spells get +20 Magic Power.',priority:'A',note:'Strong raw damage boost on Awoken spell builds. Stacks with Thorn Casing.'},
+  {name:'Rootsplit Mask',effect:'Apply Rooted to enemy units when they enter the floor below the Pyre Room.',priority:'B',note:'Rooted units can\'t Ascend or be moved. Secures Pyre Room against fast flankers.'},
+  {name:'Cursed Vines',effect:'50% chance to swap front and back enemy units when they enter your train.',priority:'B',note:'Can expose weaker backline units to your frontliner. Synergizes with Jackstrips.'},
+];
+
+// STYGIAN GUARD clan artifacts
+const ARTIFACTS_STYGIAN = [
+  {name:'Split Anvil',effect:'When you play a spell, cheaper spells in hand cost 0 this turn.',priority:'S',note:'Spell-chain enabler. Play biggest spell first → everything cheaper is free.'},
+  {name:'Frozen Nostalgia',effect:'-1 Capacity on each floor. +15 Magic Power to all spells.',priority:'A',note:'Tradeoff artifact — loses a unit slot per floor but spells hit much harder. Best on spell-centric Stygian builds.'},
+  {name:'Dante\'s Cloak',effect:'+2 Magic Power per Blight card in your deck.',priority:'B',note:'Concealed Caverns only. Requires Blight-heavy deck to pay off.'},
+  {name:'Abandoned Stave',effect:'+1 Ember per turn for every 2 Blight cards in your deck.',priority:'A',note:'Concealed Caverns only. 10 Blight cards = +5 Ember per turn. Enables expensive spell spam.'},
+  {name:'Ember Stasis',effect:'Playing a Blight card deals 100 damage to the front enemy unit.',priority:'A',note:'Concealed Caverns only. Blight cards become nukes. Instant-kill Seraph Wings.'},
+];
+
+// UMBRA clan artifacts
+const ARTIFACTS_UMBRA = [
+  {name:'Fossilized Fangs',effect:'All Gorge abilities trigger twice.',priority:'S',note:'Penumbra Gorge triggers twice per Morsel eaten. Doubles all Gorge-based scaling.'},
+  {name:'Shieldstone Cache',effect:'Umbra units gain Damage Shield 3.',priority:'A',note:'Damage Shield absorbs first hit per trigger. Protects Morsels long enough to get eaten.'},
+  {name:'Featherweight Charm',effect:'Morsel units get Damage Shield 1.',priority:'A',note:'Morsels with DS survive one extra hit — gives time to be eaten by Gorge units.'},
+  {name:'Morsel Magnet',effect:'When you summon your first Morsel each turn, draw 1.',priority:'A',note:'Free card draw every turn if you play a Morsel. Best with Morsel spammers.'},
+  {name:'Devourer\'s Pact',effect:'The first time each turn an enemy dies, add 2 Morsels to hand.',priority:'S',note:'Enemy deaths generate free Morsels. Snowballs massively in Relentless phase.'},
+  {name:'Hungry Horde',effect:'Friendly units enter with Lifesteal 2.',priority:'A',note:'Sustains all units via Lifesteal. Best on high-attack Gorge units.'},
+];
+
+// MELTING REMNANT clan artifacts
+const ARTIFACTS_MELTING = [
+  {name:'Combustable Wax',effect:'Apply +3 extra Burnout stacks each time Burnout is applied.',priority:'S',note:'Heat Up becomes Burnout 6. Rector with Doublestack Heat Up = Burnout 12. S-tier Melting scaling.'},
+  {name:'Exploding Candle',effect:'Deal 5 damage to enemy units when a Burnout unit dies.',priority:'A',note:'Free AoE on every Burnout death. Best in Relentless phase when many units proc.'},
+  {name:'Memorial Fund',effect:'Gain 5 Gold when a friendly unit dies.',priority:'A',note:'Deaths = economy. Best with Burnout cycling — many controlled deaths per battle.'},
+  {name:'Resin Block',effect:'When a friendly unit dies, Enhance it with +10 Attack.',priority:'A',note:'Death grants +10 ATK permanently on the dead unit (for next Reform/Endless). Compounds.'},
+  {name:'Votive Key',effect:'Waxer units gain Endless.',priority:'S',note:'Waxers (Burnout units) now Reform instead of permanently dying. Auto-Endless for all Burnout units.'},
+  {name:'Mold Braces',effect:'Friendly units gain "Extinguish: Apply Armor 5 to front unit".',priority:'A',note:'Extinguish (when Pyre kills something) grants Armor. Passive Armor generation.'},
+  {name:'Waxer Snuffer',effect:'Extinguish abilities trigger an additional time.',priority:'A',note:'Doubles all Extinguish effects. Combine with Mold Braces for Armor 10 per Pyre kill.'},
+  {name:'Flicker\'s Liquor',effect:'When you play a unit, a random card in hand is reduced to 0 Ember for the turn.',priority:'A',note:'Play unit → get a free spell this turn. Best on cheap Burnout unit spam decks.'},
+  {name:'Encased Ember',effect:'Gain 5 Ember when a Tomb (dead) unit expires.',priority:'B',note:'Tomb units are corpses on the floor. Niche but enables expensive spell combos on Burnout death turns.'},
+  {name:'Melting Spout',effect:'Tomb units get +30 HP.',priority:'B',note:'Tomb units (dead units still on floor) take more hits before expiring. Blocks enemy advancement longer.'},
+];
+
+// WURMKIN clan artifacts (DLC)
+const ARTIFACTS_WURMKIN = [
+  {name:'Wurmtooth',effect:'All starting clan cards are Infused. One card per draft is Infused.',priority:'S',note:'Guaranteed Charged Echoes every turn from turn 1. Starter artifact for Wurmkin — not lootable.'},
+  {name:'Echo Crystal',effect:'Start each battle with 2 Charged Echoes on every floor.',priority:'S',note:'Free Echo generation before turn 1. Immediate Inspire/Reap/Corruptor value each battle.'},
+  {name:'Resonating Shell',effect:'Charged Echoes grant +1 extra stack when gained.',priority:'S',note:'Each Echo card generates 2 Echoes instead of 1. Doubles all Echo-based scaling.'},
+  {name:'Deep Hum',effect:'Inspire triggers grant +1 extra Attack.',priority:'A',note:'Inspire +5 ATK becomes +6. Best with multiple Inspire units on a floor.'},
+];
+
+// BOSS REWARD artifacts (Ring 3 and Ring 6 boss kill — pick one of three)
+// In MT1 the three boss reward options are always:
+//   1. Pyre HP & ATK boost (Hell's Flame / Flame variant)
+//   2. +1 Ember per turn (Limbo's Solace / Ember variant)
+//   3. +1 Card drawn per turn (Heaven's Light / Draw variant)
+// Players track which one they chose
+const ARTIFACTS_BOSS = [
+  {name:'Hell\'s Flame (Ring 3)',effect:'+12 Pyre HP and +2 Pyre ATK.',priority:'A',note:'Best at C9+ where Pyre starts at 75 HP. Pyre ATK bonus helps clear Pyre Room.'},
+  {name:'Hell\'s Flame (Ring 6)',effect:'+12 Pyre HP and +2 Pyre ATK.',priority:'A',note:'Second copy stacks — now +24 HP and +4 ATK total from both.'},
+  {name:'Limbo\'s Solace (Ring 3)',effect:'+1 Ember per turn (now 6 Ember/turn).',priority:'S',note:'Best boss reward in most builds. +1 Ember enables playing unit + 2-cost spell every turn.'},
+  {name:'Limbo\'s Solace (Ring 6)',effect:'+1 Ember per turn (now 7 Ember/turn).',priority:'S',note:'Both copies = 7 Ember/turn. Nearly every spell + unit playable each turn.'},
+  {name:'Heaven\'s Light (Ring 3)',effect:'+1 Card drawn per turn.',priority:'A',note:'Best in spell-heavy decks that need to see more of their deck each turn.'},
+  {name:'Heaven\'s Light (Ring 6)',effect:'+1 Card drawn per turn (now +2 total).',priority:'A',note:'+2 draw per turn = 7 cards per turn. Excellent late for finding specific combo pieces.'},
+  {name:'Shardsoul (DLC Ring 3)',effect:'+1 Pact Shard per turn, +1 Ember, +2 Capacity on each floor, +1 Draw per turn.',priority:'S',note:'DLC only. Provides everything — Ember, draw, Capacity, Shards. Takes all three slots.'},
+];
+
+// CONCEALED CAVERNS event artifacts (cannot be bought — event-only)
+const ARTIFACTS_CAVERNS = [
+  {name:'History of the World',effect:'+3 Capacity on a random floor.',priority:'A',note:'Free extra unit slot on one floor — potentially the equivalent of a whole extra unit.'},
+  {name:'Hope for Peace',effect:'Cards with Purge gain Consume instead.',priority:'B',note:'Purge cards remove themselves from deck — Consume recycles them to consume pile. Situational deck thinner.'},
+  {name:'Penitent Remains',effect:'When summoned, friendly units get +1 Attack for every Blight card in deck.',priority:'B',note:'Requires Blight-heavy deck. Can enable large unit ATK with 10+ Blight cards.'},
+  {name:'Heaven\'s Gold',effect:'Your Pyre gets +1 Attack for every 10 Gold you have.',priority:'B',note:'Scales with hoarded gold. Best in economy builds that defer spending.'},
+  {name:'Frozen Nostalgia',effect:'-1 Capacity on each floor. +15 Magic Power.',priority:'A',note:'Tradeoff — lose unit slots for major spell power boost. Best on pure spell Stygian builds.'},
+  {name:'Abandoned Stave',effect:'+1 Ember per turn for every 2 Blight cards in deck.',priority:'A',note:'10 Blight cards = +5 Ember per turn. Enables huge spell turns in Blight-heavy decks.'},
+  {name:'Dante\'s Cloak',effect:'+2 Magic Power per Blight card in deck.',priority:'B',note:'10 Blight cards = +20 Magic Power to all spells. Stacks with other power modifiers.'},
+  {name:'Ember Stasis',effect:'Playing a Blight card deals 100 damage to front enemy.',priority:'A',note:'Blight cards become 100-damage nukes. Can one-shot minor bosses. Best Seraph Wings killer.'},
+  {name:'Immortality Potion',effect:'Friendly non-Morsel units gain Endless.',priority:'S',note:'All non-Morsel units become permanent (Endless). Saves the Frenzystone/Largestone investment from perishing.'},
+];
+
+// DIVINE TEMPLE artifacts (DLC only — 1 battle only, then removed)
+const ARTIFACTS_DIVINE = [
+  {name:'Infused Ember (Divine)',effect:'Gain 10 Ember on first turn of battle. (Consumed after 1 battle)',priority:'A',note:'Lets you play entire hand turn 1. Gone after one use.'},
+  {name:'Refined Rage (Divine)',effect:'All units enter with Rage 10. (Consumed after 1 battle)',priority:'S',note:'Rage 10 is huge burst damage. Best on Multistrike units.'},
+  {name:'Glacial Nova (Divine)',effect:'Apply Frostbite 50 to all enemies at battle start. (Consumed after 1 battle)',priority:'S',note:'50 Frostbite immediately. Use before a major boss for near-instant kill.'},
+  {name:'Divine Armor (Divine)',effect:'All units enter with Armor 25. (Consumed after 1 battle)',priority:'A',note:'25 Armor on everything. Great survival for Ring 6 Seraph prep.'},
+  {name:'Soul Feast (Divine)',effect:'All Morsels grant +20 ATK to the unit that eats them. (Consumed after 1 battle)',priority:'S',note:'Divine Gorge artifact. Stack all Morsels before boss fight.'},
+];
+
+// MERGED lookup used for search / suggestions
+const ARTIFACT_DB_ALL = [
+  ...ARTIFACTS_CLANLESS.map(a=>({...a,source:'herzal/trinkets',clan:'clanless'})),
+  ...ARTIFACTS_HELLHORNED.map(a=>({...a,source:'herzal/trinkets',clan:'hellhorned'})),
+  ...ARTIFACTS_AWOKEN.map(a=>({...a,source:'herzal/trinkets',clan:'awoken'})),
+  ...ARTIFACTS_STYGIAN.map(a=>({...a,source:'herzal/trinkets',clan:'stygian'})),
+  ...ARTIFACTS_UMBRA.map(a=>({...a,source:'herzal/trinkets',clan:'umbra'})),
+  ...ARTIFACTS_MELTING.map(a=>({...a,source:'herzal/trinkets',clan:'melting'})),
+  ...ARTIFACTS_WURMKIN.map(a=>({...a,source:'herzal/trinkets',clan:'wurmkin'})),
+  ...ARTIFACTS_BOSS.map(a=>({...a,source:'boss',clan:'clanless'})),
+  ...ARTIFACTS_CAVERNS.map(a=>({...a,source:'caverns',clan:'clanless'})),
+  ...ARTIFACTS_DIVINE.map(a=>({...a,source:'divine',clan:'clanless'})),
+];
+
+// UNIT UPGRADES — Merchant of Steel
+// Common (20g each, clan-dependent): Strengthstone, Heartstone, Battlestone, Furystone, Thornstone, Runestone, Shieldstone, Wickstone, Echostone
+// Rare (80-100g each): Speedstone, Frenzystone, Eternalstone, Largestone
+const UNIT_UPGRADES = [
+  {name:'Strengthstone',rarity:'common',effect:'+10 Attack to unit.',cost:20,clans:'all',priority:'A',note:'Pure ATK. Best on units that already have survivability (Armor/HP). Two Strengthstones = +20 ATK for 40g.'},
+  {name:'Heartstone',rarity:'common',effect:'+25 HP to unit.',cost:20,clans:'all',priority:'A',note:'Survivability upgrade. Best on your frontline tank, especially pre-Seraph.'},
+  {name:'Battlestone',rarity:'common',effect:'+5 Attack and +10 HP to unit.',cost:20,clans:'all',priority:'A',note:'Efficient all-rounder. Good on any unit early game for 20g.'},
+  {name:'Furystone',rarity:'common',effect:'+7 Fury to unit. (Hellhorned only)',cost:20,clans:'hellhorned',priority:'A',note:'Fury = temporary Rage on attack. Effectively +7 Rage per attack. Great on Hornbreaker.'},
+  {name:'Thornstone',rarity:'common',effect:'+10 HP and Spikes 3 to unit. (Awoken only)',cost:20,clans:'awoken',priority:'A',note:'Spikes 3 reflects 3 damage each hit. Stacks with Gnarled Root. Good on front-liners.'},
+  {name:'Runestone',rarity:'common',effect:'Incant: Gain Armor 2 to unit. (Stygian only)',cost:20,clans:'stygian',priority:'A',note:'Each spell cast gives this unit 2 Armor. Snowballs heavily in Incant-heavy decks.'},
+  {name:'Shieldstone',rarity:'common',effect:'Damage Shield 3 to unit. (Umbra only)',cost:20,clans:'umbra',priority:'A',note:'Absorbs up to 3 damage per hit trigger. Keeps Morsels alive longer for Gorge.'},
+  {name:'Wickstone',rarity:'common',effect:'+5 Attack, +5 HP, and Burnout 1 to unit. (Melting only)',cost:20,clans:'melting',priority:'B',note:'Stats + Burnout 1 is only useful in active Burnout builds. Very situational outside Melting.'},
+  {name:'Echostone',rarity:'common',effect:'+3 Attack per Charged Echo on floor to unit. (Wurmkin DLC only)',cost:20,clans:'wurmkin',priority:'S',note:'At 4 Echoes = +12 ATK. At 8 Echoes = +24 ATK. Scales massively. S-tier Wurmkin upgrade.'},
+  {name:'Frenzystone',rarity:'rare',effect:'Multistrike 1 to unit. (Unit attacks twice)',cost:90,clans:'all',priority:'S',note:'Arguably the best unit upgrade. Doubles all triggered effects — Slay, Rage, Spikes hits, Gorge. Take almost always.'},
+  {name:'Eternalstone',rarity:'rare',effect:'Endless to unit. (Returns to draw pile on death)',cost:90,clans:'all',priority:'S',note:'Unit never permanently dies. Saves gold on Endlessupgrade later. Best on expensive/scaled cornerstone units.'},
+  {name:'Speedstone',rarity:'rare',effect:'Quick to unit. (Attacks before enemies on the floor)',cost:90,clans:'all',priority:'A',note:'Quick units attack first — can kill enemies before they hit your frontline. Best on low-HP damage dealers.'},
+  {name:'Largestone',rarity:'rare',effect:'+15 Attack, +40 HP, +1 Capacity Cost to unit.',cost:90,clans:'all',priority:'S',note:'Massive stat injection. +1 Capacity means the unit takes an extra slot — worth it on your champion or main tank.'},
+];
+
+// SPELL UPGRADES — Merchant of Magic
+// Common Slot 1 (always available): Emberstone
+// Common Slot 2 (one of): Powerstone or Surgestone
+// Rare Slot (one of): Keepstone, Freezestone, Stackstone, Eternalstone
+const SPELL_UPGRADES = [
+  {name:'Emberstone',rarity:'common',effect:'Spell costs -1 Ember.',cost:20,priority:'S',note:'Best common upgrade. Turns 2-cost spells into 1-cost. 0-cost spells become free Incants. Always valuable.'},
+  {name:'Powerstone',rarity:'common',effect:'+10 Magic Power to spell.',cost:20,priority:'A',note:'Flat damage/effect boost. Best on spells you cast every turn. Two = +20 for 40g.'},
+  {name:'Surgestone',rarity:'common',effect:'+20 Magic Power and Consume to spell.',cost:20,priority:'A',note:'Bigger boost than two Powerstones but spell Consumes (one-time use). Excellent deck thinner — the spell is gone after use.'},
+  {name:'Keepstone',rarity:'rare',effect:'Holdover to spell. (Reactivates next turn if not played)',cost:90,priority:'S',note:'Best spell upgrade. A Holdover spell triggers passively each turn even if not drawn. Regen, Armor, Frostbite, Rage — all become perpetual.'},
+  {name:'Freezestone',rarity:'rare',effect:'Permafrost to spell. (Stays in hand, can be played multiple times per turn)',cost:90,priority:'S',note:'Spell stays in hand and can be replayed. +1 Ember cost. Enables infinite scaling with Incant or Slay triggers.'},
+  {name:'Stackstone',rarity:'rare',effect:'+1 Ember cost and Doublestack to spell. (All effects trigger twice)',cost:90,priority:'A',note:'Every effect doubles. Frostbite 10 becomes Frostbite 20. Damage 25 becomes Damage 50. Best on powerful but cheap spells.'},
+  {name:'Eternalstone (Spell)',rarity:'rare',effect:'+1 Ember cost. Removes Consume from spell.',cost:90,priority:'A',note:'Converts a Consume (one-use) spell to reusable. Turns Surgestone-upgraded spells back into repeatable powerhouses.'},
+];
+
+// DARK TEMPLE (DLC) unit & spell upgrades — cost Pact Shards
+const DARK_TEMPLE_UNIT = [
+  {name:'Unit Synthesis',rarity:'dlc',effect:'Sacrifice one unit to infuse its essence into another. +25 Pact Shards.',cost:'25 Shards',priority:'S',note:'Creates a unique hybrid unit. One of the most powerful DLC mechanics — enables champion + frontliner merges.'},
+];
+const DARK_TEMPLE_SPELL = [
+  {name:'Twinstone',rarity:'dlc',effect:'When played, create a copy in hand. +1 Ember cost.',cost:'25 Shards',priority:'A',note:'+1 cost Doublecast. Best on Holdover or Permafrost spells for infinite value chains.'},
+  {name:'Valuestone',rarity:'dlc',effect:'+20 Magic Power and Consume. +1 Ember cost. Gain Pact Shards when consumed.',cost:'25 Shards',priority:'B',note:'Strong power but limited use. Generates Shards for future DLC investments.'},
+  {name:'Purgestone',rarity:'dlc',effect:'Spell purges from deck after playing.',cost:'25 Shards',priority:'B',note:'Deck thinner. Costs Shards but removes a dead draw permanently. Good on early-game filler spells.'},
+];
+
+const SPELL_COLORS = {
+  damage:'#ff3030',freeze:'#4488ff',heal:'#30d060',buff:'#ffd700',
+  debuff:'#c040ff',consume:'#ff8c00',summon:'#00e5c0',regen:'#40ff80',
+  armor:'#8090ff',echo:'#00e5c0'
+};
+
+const CARD_DB = {
+  hellhorned_units:[
+    {name:'Hornbreaker Prince',rarity:'champion',atk:20,hp:200,cost:0,abilities:['Multistrike 2','Rage 5 on attack'],upgrade_rec:'Multistrike upgrade first, then Armor'},
+    {name:'Shardtail Queen',rarity:'champion',atk:15,hp:180,cost:0,abilities:['Imps cost -1 on her floor'],upgrade_rec:'ATK or Armor depending on path'},
+    {name:'Imp',rarity:'common',atk:2,hp:8,cost:1,abilities:['Burnout 1'],upgrade_rec:'Burnout +2 to survive longer'},
+    {name:'Horned Warrior',rarity:'common',atk:8,hp:60,cost:2,abilities:[],upgrade_rec:'Multistrike for damage, or Armor to survive'},
+    {name:'Demon Fiend',rarity:'uncommon',atk:12,hp:100,cost:3,abilities:['Slay: Gain +5 ATK'],upgrade_rec:'Slay trigger maximized with Multistrike'},
+    {name:'Hornbreaker',rarity:'uncommon',atk:15,hp:80,cost:3,abilities:['Rage 3 on attack'],upgrade_rec:'Armor to compensate low HP'},
+    {name:'Torch Imp',rarity:'common',atk:3,hp:10,cost:1,abilities:['Burnout 2','Slay: Summon Imp'],upgrade_rec:'Burnout +1 for extra attacks'},
+    {name:'Armored Demon',rarity:'common',atk:6,hp:80,cost:2,abilities:['Armor 15'],upgrade_rec:'Multistrike to maximize Armor value'}
+  ],
+  hellhorned_spells:[
+    {name:'Torch',rarity:'common',cost:1,effect_type:'damage',abilities:['Deal 10 damage'],upgrade_rec:'Doublestack for 20 dmg, or -1 cost'},
+    {name:'Brimstone',rarity:'common',cost:2,effect_type:'damage',abilities:['Deal 25 damage to front enemy'],upgrade_rec:'Multistrike upgrade doubles hits'},
+    {name:'Horn Break',rarity:'uncommon',cost:2,effect_type:'damage',abilities:['Deal 20 piercing damage (ignores Armor)'],upgrade_rec:'Permafrost for holdover value'},
+    {name:'Rage Grant',rarity:'uncommon',cost:1,effect_type:'buff',abilities:['Give unit Rage 5'],upgrade_rec:'Holdover for passive Rage each turn'},
+    {name:'Warcry',rarity:'uncommon',cost:2,effect_type:'buff',abilities:['Give all units on floor Rage 3'],upgrade_rec:'Doublestack for Rage 6'},
+    {name:'Fireball',rarity:'rare',cost:3,effect_type:'damage',abilities:['Deal 30 damage to all enemies on floor (Sweep)'],upgrade_rec:'Holdover for repeated AoE'}
+  ],
+  awoken_units:[
+    {name:'The Sentient',rarity:'champion',atk:10,hp:180,cost:0,abilities:['Regen 5','Gains Spikes on damage (Bristling path)'],upgrade_rec:'Spikes upgrade priority, then Regen'},
+    {name:'Wyldenten',rarity:'champion',atk:12,hp:160,cost:0,abilities:['Spreads buffs on attack'],upgrade_rec:'Armor to tank while spreading'},
+    {name:'Awoken Hollow',rarity:'common',atk:5,hp:120,cost:2,abilities:['Rejuvenate: Buff units when healed'],upgrade_rec:'HP upgrade to maximize Rejuvenate value'},
+    {name:'Thorned Hollow',rarity:'uncommon',atk:8,hp:100,cost:2,abilities:['Rejuvenate: Gain Spikes 5','Regen 3'],upgrade_rec:'Spikes upgrade — punishes all attackers'},
+    {name:'Rootmother',rarity:'rare',atk:0,hp:200,cost:3,abilities:['Rooted','Regen 10','Gives Regen 5 to all floor units'],upgrade_rec:'ATK upgrade to contribute damage'},
+    {name:'Ancient Hollow',rarity:'rare',atk:15,hp:140,cost:3,abilities:['Regen 8','Gains +5 ATK when healed'],upgrade_rec:'Multistrike to maximize healing triggers'}
+  ],
+  awoken_spells:[
+    {name:'Restore',rarity:'common',cost:1,effect_type:'heal',abilities:['Heal front unit for 20'],upgrade_rec:'Doublestack for 40 heal or Holdover'},
+    {name:'Healing Bloom',rarity:'uncommon',cost:2,effect_type:'heal',abilities:['Heal all units on floor for 15'],upgrade_rec:'Permafrost for passive heal each turn'},
+    {name:'Steel Enhancer',rarity:'common',cost:0,effect_type:'armor',abilities:['Give front unit Armor 10'],upgrade_rec:'Holdover for free Armor each turn'},
+    {name:'Spike Toss',rarity:'common',cost:1,effect_type:'damage',abilities:['Deal 8 damage + apply Spikes 5 to caster'],upgrade_rec:'-1 cost or Doublestack'},
+    {name:'Restoration Detonation',rarity:'rare',cost:3,effect_type:'heal',abilities:['Heal front unit for 30, deal 30 damage to front enemy'],upgrade_rec:'Doublestack: 60 heal AND 60 damage'},
+    {name:'Thorns',rarity:'uncommon',cost:2,effect_type:'buff',abilities:['Give all units on floor Spikes 10'],upgrade_rec:'Holdover for persistent floor Spikes'}
+  ],
+  stygian_units:[
+    {name:'Tethys Titansbane',rarity:'champion',atk:8,hp:100,cost:0,abilities:['Incant: Apply Frostbite 5 to all enemies'],upgrade_rec:'Frostbite upgrades, then HP (low base HP)'},
+    {name:'Solgard the Martyr',rarity:'champion',atk:12,hp:150,cost:0,abilities:['Buffs allies when taking damage'],upgrade_rec:'Armor to tank while triggering buffs'},
+    {name:'Siren',rarity:'common',atk:5,hp:50,cost:1,abilities:['Incant: Apply Frostbite 3'],upgrade_rec:'HP upgrade — fragile'},
+    {name:'Frozen Sentinel',rarity:'uncommon',atk:8,hp:120,cost:2,abilities:['Armor 20','Incant: Gain Armor 5'],upgrade_rec:'Multistrike since Armor absorbs retaliation'},
+    {name:'Tide Caller',rarity:'uncommon',atk:12,hp:80,cost:2,abilities:['Incant: Deal 15 piercing damage'],upgrade_rec:'Multistrike for per-Incant double damage'}
+  ],
+  stygian_spells:[
+    {name:'Frost Spike',rarity:'common',cost:1,effect_type:'freeze',abilities:['Apply Frostbite 10 to front enemy'],upgrade_rec:'Doublestack for 20 Frost per cast'},
+    {name:'Ice Lance',rarity:'common',cost:2,effect_type:'freeze',abilities:['Apply Frostbite 15, deal 10 piercing damage'],upgrade_rec:'Permafrost for holdover Frost stacking'},
+    {name:'Chill',rarity:'common',cost:0,effect_type:'freeze',abilities:['Apply Frostbite 5 to front enemy'],upgrade_rec:'Holdover for free Frost each turn'},
+    {name:"Siren's Song",rarity:'uncommon',cost:2,effect_type:'freeze',abilities:['Apply Frostbite 20 to all enemies on floor (Sweep)'],upgrade_rec:'Permafrost: passive 20 Frost per turn to all'},
+    {name:'Drain',rarity:'uncommon',cost:2,effect_type:'debuff',abilities:['Apply Sap 15 to front enemy'],upgrade_rec:'Holdover for sustained Sap building'},
+    {name:'Frozen Aura',rarity:'rare',cost:3,effect_type:'freeze',abilities:['Apply Frostbite 30 to all enemies (global Sweep)'],upgrade_rec:'Permafrost for 30 global Frost per turn'}
+  ],
+  umbra_units:[
+    {name:'Penumbra',rarity:'champion',atk:10,hp:150,cost:0,abilities:['Gorge: +10/+5 per Morsel eaten'],upgrade_rec:'Multistrike first — ATK scaling makes this devastating'},
+    {name:'Primordium',rarity:'champion',atk:15,hp:120,cost:0,abilities:['Buffet: survives Consumptions, transfers stats'],upgrade_rec:'Load with Multistrike and Rage before being eaten'},
+    {name:'Crucible Warden',rarity:'uncommon',atk:8,hp:100,cost:2,abilities:['Gorge: gains buffs each time any unit is eaten','Damage Shield'],upgrade_rec:'HP upgrade to maximize Gorge count'},
+    {name:'Morselmaker',rarity:'uncommon',atk:0,hp:60,cost:1,abilities:['Spawn 2 Morsels per turn'],upgrade_rec:'HP to keep Morsel factory alive'},
+    {name:'Morselmaster',rarity:'rare',atk:0,hp:80,cost:2,abilities:['Spawn 3 Morsels per turn','Morsels grant +5 ATK to eater'],upgrade_rec:'HP upgrade to maximize production'}
+  ],
+  umbra_spells:[
+    {name:'Feed',rarity:'common',cost:0,effect_type:'consume',abilities:['Move a unit to another floor'],upgrade_rec:'Holdover for free repositioning each turn'},
+    {name:'Morsel Miner',rarity:'common',cost:1,effect_type:'summon',abilities:['Spawn 1 Morsel on this floor'],upgrade_rec:'Holdover for free Morsel per turn'},
+    {name:'Abyssal Feast',rarity:'rare',cost:3,effect_type:'damage',abilities:['Consume all Morsels on floor, deal 10 damage per Morsel consumed'],upgrade_rec:'Doublestack for 20 dmg per Morsel'}
+  ],
+  melting_units:[
+    {name:'Rector Flicker',rarity:'champion',atk:50,hp:145,cost:0,abilities:['Burnout 5','Reform: resets on death'],upgrade_rec:'Doublestack Burnout for twice the Burnout charges'},
+    {name:'Little Fade',rarity:'champion',atk:15,hp:100,cost:0,abilities:['Burnout 5','Reform','Rage transfer on Reform'],upgrade_rec:'Rage-granting upgrade to carry Rage through Reform'},
+    {name:'Wax Demon',rarity:'common',atk:10,hp:80,cost:2,abilities:['Burnout 2','On Burnout: deal 20 AoE damage'],upgrade_rec:'Burnout +2 to delay explosion'},
+    {name:'Big Sludge',rarity:'uncommon',atk:15,hp:150,cost:3,abilities:['Burnout 4'],upgrade_rec:'Multistrike for damage output'},
+    {name:'Endless Candle',rarity:'rare',atk:8,hp:60,cost:2,abilities:['Endless (never permanently dies)','Burnout 3'],upgrade_rec:'ATK upgrade — Endless makes it safe to upgrade aggressively'}
+  ],
+  melting_spells:[
+    {name:'Heat Up',rarity:'common',cost:1,effect_type:'buff',abilities:['Give unit Burnout 3'],upgrade_rec:'Doublestack for +6 Burnout total'},
+    {name:'Reform Fuel',rarity:'uncommon',cost:0,effect_type:'heal',abilities:['Heal Rector Flicker for 30'],upgrade_rec:'Holdover for free Rector heal each turn'},
+    {name:'Searing Touch',rarity:'common',cost:1,effect_type:'damage',abilities:['Deal 15 damage, remove 1 Burnout from unit'],upgrade_rec:'-1 cost for free damage/Burnout control'}
+  ],
+  wurmkin_units:[
+    {name:'Spine Chief',rarity:'champion',atk:15,hp:160,cost:0,abilities:['Corruptor: +5 ATK per Charged Echo on floor','Reap: damage based on Echo count'],upgrade_rec:'Multistrike — scales with Echo stacks'},
+    {name:'Echowright',rarity:'champion',atk:10,hp:140,cost:0,abilities:['Recycler: return Consumed spell','Hatch: spend Echoes to hatch eggs'],upgrade_rec:'HP upgrade — fragile for a champion'},
+    {name:'Echo Tender',rarity:'uncommon',atk:6,hp:80,cost:2,abilities:['Inspire: +5 ATK when Echo added to floor'],upgrade_rec:'Multistrike to scale with Inspire triggers'}
+  ],
+  wurmkin_spells:[
+    {name:'Charged Bolt',rarity:'common',cost:1,effect_type:'echo',abilities:['Deal 10 damage, add 1 Echo to floor (Infused)'],upgrade_rec:'Doublestack: 20 dmg + 2 Echoes'},
+    {name:'Reap',rarity:'common',cost:1,effect_type:'damage',abilities:['Deal 5 damage per Echo on floor to all enemies (Sweep)'],upgrade_rec:'Holdover for free Reap every turn'},
+    {name:'Echo Pulse',rarity:'uncommon',cost:2,effect_type:'echo',abilities:['Add 3 Echoes to floor, buff all units +5 ATK'],upgrade_rec:'-1 cost for cheap Echo + buff engine'}
+  ],
+  clanless_units:[
+    {name:'Train Steward',rarity:'common',atk:4,hp:35,cost:1,abilities:[],upgrade_rec:'Purge — replace with clan-specific cards ASAP'},
+    {name:'Bounty Stalker',rarity:'uncommon',atk:12,hp:80,cost:2,abilities:['Slay: Gain 2 gold'],upgrade_rec:'Multistrike for gold generation'},
+    {name:'Pyre Toad',rarity:'rare',atk:0,hp:60,cost:1,abilities:['Pyrebound: Heals Pyre for 5 on death'],upgrade_rec:'HP to delay death for more Pyre heals'}
+  ],
+  clanless_spells:[
+    {name:'Heaven\'s Gold',rarity:'uncommon',cost:0,effect_type:'buff',abilities:['Gain 5 gold'],upgrade_rec:'Do not upgrade — pure economy'},
+    {name:'Unstable Vortex',rarity:'rare',cost:2,effect_type:'damage',abilities:['Deal 40 damage to random enemy'],upgrade_rec:'Doublestack for 80 random damage'}
+  ]
+};
+
+const MUTATORS = [
+  {id:'glass_cannon',name:'Glass Cannon',hint:'Units start with -50% HP, deal +50% damage'},
+  {id:'diminishing',name:'Diminishing Returns',hint:'Each spell cast this battle costs +1 ember more'},
+  {id:'explosive',name:'Explosive Exit',hint:'Units explode for 5 AoE on death'},
+  {id:'battle_hardened',name:'Battle Hardened',hint:'Enemies start with +20 Armor'},
+  {id:'double_trouble',name:'Double Trouble',hint:'Each wave spawns double the enemies'},
+  {id:'regen_foes',name:'Regenerating Foes',hint:'All enemies gain Regen 3'},
+  {id:'spell_weak',name:'Spell Weakness',hint:'All spells cost +1 ember this run'},
+  {id:'no_healing',name:'No Healing',hint:'Units cannot be healed during battle'},
+  {id:'inferno',name:'Inferno',hint:'+50% damage to Pyre from all sources'},
+  {id:'echo_chamber',name:'Echo Chamber',hint:'Charged Echoes doubled, drain doubled (DLC)'}
+];
+
+const MAP_NODES = [
+  {id:'herzal',title:"Herzal's Hoard",icon:'💎',info:'Free artifact pick — choose 1 of 2 (or skip for 25g). Appears every ring.',color:'#c040ff'},
+  {id:'trinkets',title:'Merchant of Trinkets',icon:'🛒',info:'Buy artifacts for 175-225g each. 3 offered. Can reroll once for 50g. Found Rings 4-8.',color:'#ffd700'},
+  {id:'steel',title:'Merchant of Steel',icon:'⚔️',info:'Buy unit upgrades. 2 commons (20g each) + 1 rare (80-100g). Reroll 50g. Found Rings 2-8.',color:'#ff6014'},
+  {id:'magic',title:'Merchant of Magic',icon:'🔮',info:'Buy spell upgrades. Emberstone always in slot 1. Powerstone/Surgestone slot 2. 1 rare. Found Rings 2-8.',color:'#4488ff'},
+  {id:'boss',title:'Boss Rewards',icon:'👑',info:'After Ring 3 and Ring 6 boss kills: choose Hell\'s Flame (+Pyre HP/ATK), Limbo\'s Solace (+1 Ember/turn), or Heaven\'s Light (+1 Draw/turn).',color:'#ff3030'},
+  {id:'caverns',title:'Concealed Caverns',icon:'🕳️',info:'Random map events — can yield artifacts, unit upgrades, or cards. Not purchasable.',color:'#00e5ff'},
+  {id:'divine',title:'Divine Temple',icon:'✨',info:'DLC only: single-battle divine artifacts (spent after use). Also Unit Synthesis for 25 Pact Shards.',color:'#ffaa00'},
+  {id:'purged',title:'Purged Cards',icon:'🗑️',info:'Cards removed from deck. All merchants offer purge for 50g (+25g each additional).',color:'#888'},
+  {id:'synthesis',title:'Unit Synthesis',icon:'⚗️',info:'DLC: sacrifice one unit to infuse essence into another. Costs 25 Pact Shards.',color:'#8020c0'}
+];
+
+// ═══════════════════════════════════════════════════════════════
+// STATE
+// ═══════════════════════════════════════════════════════════════
+let RUN = {
+  primaryClanKey:null,primaryChampId:null,primaryChampName:null,primaryPathId:null,primaryPathName:null,
+  alliedClanKey:null,alliedChampId:null,alliedChampName:null,
+  covenant:0,mutators:new Set(),ring:1,
+  pyreHP:200,pyreATK:5,pyreArmor:0,
+  gold:0,pactShards:0,dlcActive:false,
+  deckCards:[],spellCards:[],
+  acquired:{herzal:[],divine:[],trinkets:[],steel:[],magic:[],boss:[],caverns:[],purged:[],synthesis:[]},
+  currentBoss:null,currentBossVariant:null,currentWave:1,
+  aiHistory:[],done:false,floorEchoes:[0,0,0],
+  setupStep:0
+};
+
+function saveState(){
+  const s={...RUN,mutators:[...RUN.mutators]};
+  localStorage.setItem(SAVE_KEY,JSON.stringify(s));
+}
+function loadState(){
+  try{
+    const s=JSON.parse(localStorage.getItem(SAVE_KEY)||'null');
+    if(!s) return false;
+    Object.assign(RUN,s);
+    RUN.mutators=new Set(s.mutators||[]);
+    RUN.deckCards=s.deckCards||[];
+    RUN.spellCards=s.spellCards||[];
+    RUN.floorEchoes=s.floorEchoes||[0,0,0];
+    RUN.setupStep=s.setupStep||0;
+    return true;
+  }catch(e){return false;}
+}
+
+// ═══════════════════════════════════════════════════════════════
+// API KEY
+// ═══════════════════════════════════════════════════════════════
+function getKey(){return localStorage.getItem('mt_api_key')||'';}
+function checkKey(force){
+  const hasKey=!!getKey();
+  if(!hasKey||force){
+    document.getElementById('keyMod').classList.remove('h');
+    // Pre-fill with masked existing key if present
+    const inp=document.getElementById('keyInput');
+    if(inp && hasKey) inp.placeholder='Key already stored — paste new to replace';
+  }
+}
+function saveKey(){
+  const v=document.getElementById('keyInput').value.trim();
+  const status=document.getElementById('keyStatus');
+  if(!v){
+    status.style.display='flex';
+    status.style.background='rgba(255,30,30,0.12)';
+    status.style.border='1px solid rgba(255,30,30,0.4)';
+    status.style.color='#ff8080';
+    status.textContent='⚠️ Please enter a key first';
+    return;
+  }
+  if(!v.startsWith('sk-ant-')){
+    status.style.display='flex';
+    status.style.background='rgba(255,150,0,0.12)';
+    status.style.border='1px solid rgba(255,150,0,0.4)';
+    status.style.color='#ffaa40';
+    status.textContent='⚠️ Key should start with sk-ant-…';
+    return;
+  }
+  localStorage.setItem('mt_api_key',v);
+  status.style.display='flex';
+  status.style.background='rgba(40,200,80,0.12)';
+  status.style.border='1px solid rgba(40,200,80,0.4)';
+  status.style.color='var(--green)';
+  status.textContent='✓ Key saved locally — never sent to any server';
+  updateKeyBtn(true);
+  playSound('confirm');
+  setTimeout(()=>{ document.getElementById('keyMod').classList.add('h'); status.style.display='none'; }, 1400);
+}
+function updateKeyBtn(hasKey){
+  const btn=document.getElementById('keyBtn');
+  if(!btn) return;
+  if(hasKey){
+    btn.style.borderColor='rgba(40,200,80,0.5)';
+    btn.style.color='var(--green)';
+    btn.title='API key stored';
+  } else {
+    btn.style.borderColor='';
+    btn.style.color='';
+    btn.title='Set API key';
+  }
+}
+function closeKeyMod(){document.getElementById('keyMod').classList.add('h');}
+
+// ═══════════════════════════════════════════════════════════════
+// AUDIO ENGINE
+// ═══════════════════════════════════════════════════════════════
+let audioCtx=null,bgAudio=null,fxLevel='mid',musicMuted=false,musicVol=0.7;
+const FX_LEVELS={off:0,low:0.2,mid:0.5,high:1.0};
+let soundPopOpen=false;
+
+function initAudio(){if(!audioCtx) audioCtx=new (window.AudioContext||window.webkitAudioContext)();}
+
+function toggleSound(){
+  soundPopOpen=!soundPopOpen;
+  document.getElementById('soundPop').classList.toggle('open',soundPopOpen);
+}
+
+// FIX #15: Single document click listener, properly managed
+function handleDocClick(e){
+  if(soundPopOpen && !document.getElementById('soundPop').contains(e.target) && e.target.id!=='soundBtn'){
+    soundPopOpen=false;
+    document.getElementById('soundPop').classList.remove('open');
+  }
+}
+
+function setMusicVol(v){
+  musicVol=v/100;
+  document.getElementById('musicVol').style.setProperty('--pct',v+'%');
+  if(bgAudio&&!musicMuted) bgAudio.volume=musicVol;
+  localStorage.setItem('mt_music_vol',v);
+}
+function toggleMusicMute(){
+  musicMuted=!musicMuted;
+  const btn=document.getElementById('musicMuteBtn');
+  btn.classList.toggle('muted',musicMuted);
+  btn.textContent=musicMuted?'UNMUTE':'MUTE';
+  if(bgAudio) bgAudio.volume=musicMuted?0:musicVol;
+  localStorage.setItem('mt_music_muted',musicMuted?'1':'0');
+}
+function setFX(level){
+  fxLevel=level;
+  ['low','mid','high','off'].forEach(l=>{
+    const el=document.getElementById('fx'+l.charAt(0).toUpperCase()+l.slice(1));
+    if(el) el.classList.toggle('active',l===level);
+  });
+  localStorage.setItem('mt_fx_level',level);
+}
+function playSound(type){
+  if(fxLevel==='off'||!audioCtx) return;
+  const vol=FX_LEVELS[fxLevel];
+  const g=audioCtx.createGain(); g.gain.setValueAtTime(vol,audioCtx.currentTime); g.connect(audioCtx.destination);
+  const o=audioCtx.createOscillator();
+  const sounds={
+    tap:{type:'sine',freq:440,duration:0.08,decay:0.06},
+    confirm:{type:'sine',freq:660,duration:0.15,decay:0.12},
+    warning:{type:'sawtooth',freq:220,duration:0.4,decay:0.35},
+    boss:{type:'sawtooth',freq:110,duration:0.8,decay:0.7},
+    win:{type:'sine',freq:880,duration:0.5,decay:0.4},
+    lose:{type:'sawtooth',freq:150,duration:0.6,decay:0.5},
+    advisor:{type:'sine',freq:550,duration:0.25,decay:0.2}
+  };
+  const s=sounds[type]||sounds.tap;
+  o.type=s.type; o.frequency.setValueAtTime(s.freq,audioCtx.currentTime);
+  o.connect(g);
+  g.gain.exponentialRampToValueAtTime(0.001,audioCtx.currentTime+s.decay);
+  o.start(); o.stop(audioCtx.currentTime+s.duration);
+}
+function loadSoundPrefs(){
+  const fxPref=localStorage.getItem('mt_fx_level')||'mid';
+  setFX(fxPref);
+  const vPref=localStorage.getItem('mt_music_vol');
+  if(vPref){document.getElementById('musicVol').value=vPref;setMusicVol(parseFloat(vPref));}
+  musicMuted=localStorage.getItem('mt_music_muted')==='1';
+  if(musicMuted) toggleMusicMute();
+}
+
+// ═══════════════════════════════════════════════════════════════
+// PARALLAX HELLSCAPE
+// ═══════════════════════════════════════════════════════════════
+const HELL={canvas:null,ctx:null,w:0,h:0,t:0,speed:1.0,targetSpeed:1.0,active:true,layers:[]};
+function initHell(){
+  HELL.canvas=document.getElementById('hellCanvas');
+  HELL.ctx=HELL.canvas.getContext('2d');
+  resizeHell();buildLayers();
+  window.addEventListener('resize',resizeHell);
+  requestAnimationFrame(animateHell);
+}
+function resizeHell(){HELL.w=HELL.canvas.width=window.innerWidth;HELL.h=HELL.canvas.height=window.innerHeight;}
+function buildLayers(){
+  const W=Math.max(window.innerWidth,480)*2;
+  HELL.layers=[
+    {type:'clouds',offset:0,speed:0.1,segments:Array.from({length:8},()=>({x:Math.random()*W,y:Math.random()*window.innerHeight*0.5,r:60+Math.random()*120,a:0.05+Math.random()*0.12}))},
+    {type:'mountains_far',offset:0,speed:0.2,segments:genMountains(12,0.6,0.4)},
+    {type:'mountains_near',offset:0,speed:0.5,segments:genMountains(8,0.8,0.65)},
+    {type:'rocks',offset:0,speed:1.2,segments:Array.from({length:20},()=>({x:Math.random()*W,y:(0.7+Math.random()*0.25)*window.innerHeight,w:20+Math.random()*80,h:10+Math.random()*40,glow:Math.random()>0.7}))},
+    {type:'ash',offset:0,speed:2.5,particles:Array.from({length:60},()=>({x:Math.random()*window.innerWidth,y:Math.random()*window.innerHeight,r:1+Math.random()*3,vy:-0.3-Math.random()*0.8,vx:-0.5-Math.random()*1.5,a:0.3+Math.random()*0.7,pulse:Math.random()*Math.PI*2}))}
+  ];
+}
+function genMountains(count,yBase,yVar){
+  const W=Math.max(window.innerWidth,480)*2;
+  return Array.from({length:count},(_,i)=>({x:(i/count)*W,w:W/count+Math.random()*(W/count*0.5),h:yBase*window.innerHeight+(Math.random()-0.5)*yVar*window.innerHeight*0.3,peak:Math.random()*0.3+0.05}));
+}
+function setHellSpeed(ring){
+  HELL.targetSpeed=ring>=8?2.5:ring>=6?1.8:ring>=3?1.3:1.0;
+}
+function animateHell(ts){
+  HELL.t=ts*0.001;
+  HELL.speed+=(HELL.targetSpeed-HELL.speed)*0.02;
+  const {ctx,w,h}=HELL;
+  ctx.clearRect(0,0,w,h);
+  const sg=ctx.createLinearGradient(0,0,0,h);
+  sg.addColorStop(0,'#0d0018');sg.addColorStop(0.3,'#1a0030');sg.addColorStop(0.6,'#2d0050');sg.addColorStop(1,'#0a0005');
+  ctx.fillStyle=sg;ctx.fillRect(0,0,w,h);
+  const neb=ctx.createRadialGradient(w*0.3,h*0.2,0,w*0.3,h*0.2,w*0.5);
+  neb.addColorStop(0,'rgba(150,0,255,0.08)');neb.addColorStop(1,'transparent');
+  ctx.fillStyle=neb;ctx.fillRect(0,0,w,h);
+  const cl=HELL.layers[0];
+  cl.offset=(cl.offset+cl.speed*HELL.speed*0.3)%(w*2);
+  cl.segments.forEach(c=>{const x=((c.x-cl.offset)%(w*2))-w*0.5;const g=ctx.createRadialGradient(x,c.y,0,x,c.y,c.r);g.addColorStop(0,`rgba(180,40,255,${c.a})`);g.addColorStop(1,'transparent');ctx.fillStyle=g;ctx.beginPath();ctx.arc(x,c.y,c.r,0,Math.PI*2);ctx.fill();});
+  [1,2].forEach(li=>{
+    const ml=HELL.layers[li];ml.offset=(ml.offset+ml.speed*HELL.speed)%(w*2);
+    ctx.fillStyle=li===1?'#0d0018':'#080012';ctx.beginPath();ctx.moveTo(0,h);let lx=0;
+    ml.segments.forEach((s,i)=>{const x=((s.x-ml.offset)%(w*2))-w*(li===1?0.2:0.1);if(i===0)ctx.lineTo(x,h);ctx.lineTo(x,s.h);ctx.lineTo(x+s.w*0.5,s.h-s.peak*h*0.25);ctx.lineTo(x+s.w,s.h);lx=x+s.w;});
+    ctx.lineTo(lx+200,h);ctx.closePath();ctx.fill();
+  });
+  for(let li=0;li<4;li++){
+    const lx=((HELL.t*80*HELL.speed+li*w*0.28)%(w*1.5))-w*0.1;
+    const ly=h*(0.62+li*0.04);
+    const lw=4+Math.sin(HELL.t*2+li)*2;
+    const lv=ctx.createLinearGradient(lx,ly,lx+200,ly);
+    lv.addColorStop(0,'transparent');lv.addColorStop(0.1,'rgba(255,120,0,0.8)');lv.addColorStop(0.5,'rgba(255,200,0,0.9)');lv.addColorStop(1,'transparent');
+    ctx.strokeStyle=lv;ctx.lineWidth=lw;ctx.beginPath();ctx.moveTo(lx,ly);ctx.bezierCurveTo(lx+60,ly-8,lx+120,ly+5,lx+200,ly);ctx.stroke();
+  }
+  const rl=HELL.layers[3];rl.offset=(rl.offset+rl.speed*HELL.speed)%(w*2);
+  rl.segments.forEach(r=>{const rx=((r.x-rl.offset)%(w*2))-50;ctx.fillStyle='#0a0010';ctx.beginPath();ctx.ellipse(rx,r.y,r.w/2,r.h/2,0,0,Math.PI*2);ctx.fill();});
+  const gg=ctx.createLinearGradient(0,h*0.75,0,h);gg.addColorStop(0,'transparent');gg.addColorStop(1,'rgba(255,20,0,0.12)');ctx.fillStyle=gg;ctx.fillRect(0,h*0.75,w,h*0.25);
+  const al=HELL.layers[4];
+  al.particles.forEach(p=>{p.x+=p.vx*HELL.speed;p.y+=p.vy;p.pulse+=0.05;const pa=p.a*(0.7+Math.sin(p.pulse)*0.3);if(p.x<-5){p.x=w+5;p.y=Math.random()*h;}if(p.y<-5){p.y=h+5;p.x=Math.random()*w;}ctx.beginPath();ctx.arc(p.x,p.y,p.r,0,Math.PI*2);ctx.fillStyle=`rgba(255,${100+Math.floor(Math.sin(p.pulse)*50)},0,${pa})`;ctx.fill();});
+  requestAnimationFrame(animateHell);
+}
+
+// ═══════════════════════════════════════════════════════════════
+// PYRE PARTICLES
+// ═══════════════════════════════════════════════════════════════
+const PYRE_P=[];
+let pyreCanvas=null,pyreCTX=null,pyreRunning=false;
+function initPyreParticles(){
+  pyreCanvas=document.getElementById('pyreCanvas');
+  if(!pyreCanvas) return;
+  pyreCTX=pyreCanvas.getContext('2d');
+  pyreCanvas.width=pyreCanvas.offsetWidth;
+  pyreCanvas.height=pyreCanvas.offsetHeight;
+  // FIX #5: Only start animation loop once — check pyreRunning flag
+  if(!pyreRunning){pyreRunning=true;animatePyre();}
+}
+function animatePyre(){
+  if(!pyreCTX){pyreRunning=false;return;}
+  const W=pyreCanvas.width,H=pyreCanvas.height;
+  pyreCTX.clearRect(0,0,W,H);
+  for(let i=0;i<3;i++){PYRE_P.push({x:W*0.2+Math.random()*W*0.6,y:H*0.85,vx:(Math.random()-0.5)*2,vy:-1-Math.random()*4,size:3+Math.random()*8,life:1.0,decay:0.02+Math.random()*0.03,hue:Math.random()*60});}
+  for(let i=PYRE_P.length-1;i>=0;i--){
+    const p=PYRE_P[i];p.x+=p.vx;p.y+=p.vy;p.life-=p.decay;p.size*=0.97;
+    if(p.life<=0){PYRE_P.splice(i,1);continue;}
+    pyreCTX.beginPath();pyreCTX.arc(p.x,p.y,p.size,0,Math.PI*2);
+    pyreCTX.fillStyle=`rgba(255,${Math.floor(p.hue*3+50*p.life)},0,${p.life*0.8})`;
+    pyreCTX.fill();
+    pyreCTX.beginPath();pyreCTX.arc(p.x,p.y,p.size*0.4,0,Math.PI*2);
+    pyreCTX.fillStyle=`rgba(255,255,${Math.floor(200*p.life)},${p.life*0.9})`;
+    pyreCTX.fill();
+  }
+  requestAnimationFrame(animatePyre);
+}
+
+// ═══════════════════════════════════════════════════════════════
+// TAB ROUTING
+// ═══════════════════════════════════════════════════════════════
+let currentTab='team';
+function switchTab(tab){
+  logAction('tab', tab);
+  playSound('tap');
+  currentTab=tab;
+  document.querySelectorAll('.navBtn').forEach(b=>b.classList.remove('active'));
+  const navMap={team:'navTeam',store:'navStore',train:'navTrain',dashboard:'navDash',battle:'navBattle'};
+  if(navMap[tab]) document.getElementById(navMap[tab])?.classList.add('active');
+  const subs={team:'Team Setup',store:'Map & Store',train:'Train Layout',dashboard:'Run Dashboard',battle:'Battle Mode'};
+  document.getElementById('topSub').textContent=subs[tab]||'';
+  const main=document.getElementById('main');
+  main.innerHTML='';
+  const wrap=document.createElement('div');wrap.className='tabContent';
+  if(tab==='team') renderTeam(wrap);
+  else if(tab==='store') renderStore(wrap);
+  else if(tab==='train') renderTrain(wrap);
+  else if(tab==='dashboard') renderDashboard(wrap);
+  else if(tab==='battle') renderBattle(wrap);
+  main.appendChild(wrap);
+  setHellSpeed(RUN.ring);
+  // FIX #5: Init pyre after train tab renders, reset canvas ref so new canvas is found
+  if(tab==='train'){
+    pyreCanvas=null;pyreCTX=null;pyreRunning=false;
+    setTimeout(initPyreParticles,150);
+  }
+}
+
+// ═══════════════════════════════════════════════════════════════
+// RING BAR
+// ═══════════════════════════════════════════════════════════════
+function renderRingBar(){
+  const bar=document.getElementById('ringBar');
+  bar.innerHTML='';
+  for(let i=1;i<=9;i++){
+    const ring=RINGS[i-1];
+    const d=document.createElement('div');
+    d.className='ringDot';
+    if(i===RUN.ring) d.classList.add('current');
+    else if(i<RUN.ring) d.classList.add('done');
+    // FIX #10: Only add major-ring class for actual major boss rings
+    if(ring.major) d.classList.add('major-ring');
+    d.textContent=i;d.title=ring.name;
+    d.onclick=()=>playSound('tap');
+    bar.appendChild(d);
+  }
+}
+
+// ═══════════════════════════════════════════════════════════════
+// TEAM TAB
+// ═══════════════════════════════════════════════════════════════
+function renderTeam(wrap){
+  wrap.innerHTML='';
+  const recBtn=document.createElement('div');recBtn.style.cssText='padding:10px 14px 0';
+  recBtn.innerHTML=`<button class="nextBtn" style="margin:0" onclick="showTeamRecs()">💡 WHAT SHOULD I RUN?</button>`;
+  wrap.appendChild(recBtn);
+  const steps=['Primary Clan','Primary Champion','Champion Path','Allied Clan','Allied Champion','Covenant','Mutators','Ring & Resources'];
+  const vals=[
+    RUN.primaryClanKey?CLANS[RUN.primaryClanKey]?.full:null,
+    RUN.primaryChampName,RUN.primaryPathName,
+    RUN.alliedClanKey?CLANS[RUN.alliedClanKey]?.full:null,
+    RUN.alliedChampName,
+    RUN.covenant>0?`Rank ${RUN.covenant}`:null,
+    [...RUN.mutators].length>0?`${[...RUN.mutators].length} active`:null,
+    RUN.ring>0?`Ring ${RUN.ring}`:null
+  ];
+  for(let i=0;i<steps.length;i++){
+    if(vals[i]){
+      const b=document.createElement('div');b.className='setupBubble';
+      b.innerHTML=`<div class="bubbleHead"><div><div class="bubbleTitle">${steps[i]}</div><div class="bubbleVal">${vals[i]}</div></div><button class="editBtn" onclick="editSetupStep(${i})">✎ Edit</button></div>`;
+      wrap.appendChild(b);
+    }
+  }
+  const stepDiv=document.createElement('div');stepDiv.className='card';
+  renderSetupStep(RUN.setupStep,stepDiv);
+  wrap.appendChild(stepDiv);
+}
+
+function renderSetupStep(step,el){
+  el.innerHTML='';
+  if(step===0){
+    el.innerHTML=`<div class="stepQ">🏰 Choose your primary clan</div><div class="optGrid" id="clanGrid"></div>`;
+    const grid=el.querySelector('#clanGrid');
+    Object.entries(CLANS).forEach(([key,clan])=>{
+      const b=document.createElement('button');b.className=`optBtn clanBtn`;b.dataset.clan=key;
+      b.innerHTML=`<span class="optIco">${clan.emoji}</span><span>${clan.full}</span><span class="optSub">${clan.desc}</span>`;
+      b.onclick=()=>selectPrimClan(key);
+      grid.appendChild(b);
+    });
+  } else if(step===1){
+    const clan=CLANS[RUN.primaryClanKey];
+    const champs=CHAMPIONS[RUN.primaryClanKey]||[];
+    el.innerHTML=`<div class="stepQ">${clan.emoji} Choose ${clan.full} champion</div><div class="optGrid" id="champGrid"></div>`;
+    const grid=el.querySelector('#champGrid');
+    champs.forEach(c=>{
+      const b=document.createElement('button');b.className='optBtn';
+      b.innerHTML=`<span class="optIco">${c.emoji||clan.emoji}</span><span>${c.name}</span>${c.exiled?'<span class="pill info">EXILED</span>':''}`;
+      b.onclick=()=>selectPrimChamp(c.id,c.name);
+      grid.appendChild(b);
+    });
+  } else if(step===2){
+    const champs=CHAMPIONS[RUN.primaryClanKey]||[];
+    const champ=champs.find(c=>c.id===RUN.primaryChampId);
+    if(!champ){advanceStep();return;}
+    el.innerHTML=`<div class="stepQ">⚡ Choose ${champ.name}'s path</div><div class="optGrid cols3" id="pathGrid"></div>`;
+    const grid=el.querySelector('#pathGrid');
+    champ.paths.forEach(p=>{
+      const b=document.createElement('button');b.className='optBtn';
+      b.innerHTML=`<span class="optIco">🔮</span><span>${p.name}</span><span class="optSub">${p.desc}</span>`;
+      b.onclick=()=>selectPath(p.id,p.name);
+      grid.appendChild(b);
+    });
+  } else if(step===3){
+    el.innerHTML=`<div class="stepQ">🤝 Choose your allied clan</div><div class="optGrid" id="alliedGrid"></div>`;
+    const grid=el.querySelector('#alliedGrid');
+    Object.entries(CLANS).filter(([k])=>k!==RUN.primaryClanKey).forEach(([key,clan])=>{
+      const b=document.createElement('button');b.className=`optBtn clanBtn`;b.dataset.clan=key;
+      b.innerHTML=`<span class="optIco">${clan.emoji}</span><span>${clan.full}</span><span class="optSub">${clan.desc}</span>`;
+      b.onclick=()=>selectAlliedClan(key);
+      grid.appendChild(b);
+    });
+  } else if(step===4){
+    const clan=CLANS[RUN.alliedClanKey];
+    const champs=CHAMPIONS[RUN.alliedClanKey]||[];
+    el.innerHTML=`<div class="stepQ">${clan.emoji} Choose ${clan.full} allied champion</div><div class="optGrid" id="alliedChampGrid"></div>`;
+    const grid=el.querySelector('#alliedChampGrid');
+    champs.forEach(c=>{
+      const b=document.createElement('button');b.className='optBtn';
+      b.innerHTML=`<span class="optIco">${c.emoji||clan.emoji}</span><span>${c.name}</span>${c.exiled?'<span class="pill info">EXILED</span>':''}`;
+      b.onclick=()=>selectAlliedChamp(c.id,c.name);
+      grid.appendChild(b);
+    });
+  } else if(step===5){
+    el.innerHTML=`<div class="stepQ">⚔️ Covenant Rank (0-25)</div><div id="covGrid" style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px"></div>`;
+    const grid=el.querySelector('#covGrid');
+    for(let i=0;i<=25;i++){
+      const cls=i===0?'ok':i<=9?'info':i<=19?'warn':'danger';
+      const b=document.createElement('button');b.className=`pill ${cls}`;b.style.cssText='cursor:pointer;font-size:12px';
+      b.textContent=i;b.onclick=()=>selectCovenant(i);
+      grid.appendChild(b);
+    }
+    const skip=document.createElement('button');skip.className='nextBtn';skip.textContent='Skip (Covenant 0)';skip.onclick=()=>selectCovenant(0);
+    el.appendChild(skip);
+  } else if(step===6){
+    el.innerHTML=`<div class="stepQ">🎲 Active Mutators</div><div id="mutGrid" style="display:flex;flex-direction:column;gap:6px;margin-bottom:12px"></div>`;
+    const grid=el.querySelector('#mutGrid');
+    MUTATORS.forEach(m=>{
+      const b=document.createElement('button');
+      b.className=`statusChip ${RUN.mutators.has(m.id)?'active':''}`;
+      b.innerHTML=`${RUN.mutators.has(m.id)?'✓':''} ${m.name} — <span style="color:var(--muted);font-size:10px">${m.hint}</span>`;
+      b.onclick=()=>toggleMutator(m.id,b);
+      grid.appendChild(b);
+    });
+    const cont=document.createElement('button');cont.className='nextBtn';cont.textContent='CONTINUE →';cont.onclick=advanceStep;
+    el.appendChild(cont);
+  } else if(step===7){
+    el.innerHTML=`
+      <div class="stepQ">🚂 Ring & Resources</div>
+      <div class="statRow"><span class="statLabel">Current Ring</span><div class="statCtrl">
+        <button onclick="adj('ring',-1)">−</button>
+        <span class="statNum" id="s_ring">${RUN.ring}</span>
+        <button onclick="adj('ring',1)">+</button></div></div>
+      <div class="statRow"><span class="statLabel">Pyre HP</span><div class="statCtrl">
+        <button onclick="adj('pyreHP',-5)">−</button>
+        <span class="statNum" id="s_pyreHP">${RUN.pyreHP}</span>
+        <button onclick="adj('pyreHP',5)">+</button></div></div>
+      <div class="statRow"><span class="statLabel">Gold</span><div class="statCtrl">
+        <button onclick="adj('gold',-10)">−</button>
+        <span class="statNum" id="s_gold">${RUN.gold}</span>
+        <button onclick="adj('gold',10)">+</button></div></div>
+      <div class="statRow"><span class="statLabel">Pact Shards (DLC)</span><div class="statCtrl">
+        <button onclick="adj('pactShards',-5)">−</button>
+        <span class="statNum" id="s_pactShards">${RUN.pactShards}</span>
+        <button onclick="adj('pactShards',5)">+</button></div></div>
+      <label style="display:flex;align-items:center;gap:8px;padding:10px 0;font-size:13px">
+        <input type="checkbox" ${RUN.dlcActive?'checked':''} onchange="RUN.dlcActive=this.checked;saveState()">
+        DLC Active (Last Divinity)</label>
+      <button class="nextBtn" onclick="finishSetup()">🔥 FINISH SETUP</button>`;
+  } else {
+    el.innerHTML=`<div style="text-align:center;padding:20px">
+      <div style="font-size:40px;margin-bottom:10px">🔥</div>
+      <div style="font-size:16px;font-weight:800;margin-bottom:6px">Run configured!</div>
+      <div style="font-size:12px;color:var(--muted)">Use the tabs below to manage your run.</div>
+      <button class="nextBtn" style="margin-top:16px" onclick="resetRunConfirm()">🔄 NEW RUN</button>
+    </div>`;
+  }
+}
+
+function selectPrimClan(key){playSound('confirm');RUN.primaryClanKey=key;advanceStep();}
+function selectPrimChamp(id,name){playSound('confirm');RUN.primaryChampId=id;RUN.primaryChampName=name;advanceStep();}
+function selectPath(id,name){playSound('confirm');RUN.primaryPathId=id;RUN.primaryPathName=name;advanceStep();}
+function selectAlliedClan(key){playSound('confirm');RUN.alliedClanKey=key;advanceStep();}
+function selectAlliedChamp(id,name){playSound('confirm');RUN.alliedChampId=id;RUN.alliedChampName=name;advanceStep();}
+function selectCovenant(n){playSound('confirm');RUN.covenant=n;advanceStep();}
+function toggleMutator(id,el){
+  if(RUN.mutators.has(id)){RUN.mutators.delete(id);el.classList.remove('active');el.innerHTML=el.innerHTML.replace('✓ ','');}
+  else{RUN.mutators.add(id);el.classList.add('active');}
+  saveState();
+}
+function advanceStep(){RUN.setupStep++;saveState();switchTab('team');}
+function editSetupStep(i){RUN.setupStep=i;saveState();switchTab('team');}
+function finishSetup(){RUN.setupStep=8;saveState();renderRingBar();switchTab('team');}
+
+// FIX #2: adj() uses field name directly as DOM id (s_{field}), all IDs match
+function adj(field,delta){
+  RUN[field]=Math.max(0,(RUN[field]||0)+delta);
+  if(field==='ring') RUN[field]=Math.min(9,Math.max(1,RUN[field]));
+  if(field==='pyreHP') RUN[field]=Math.min(200,RUN[field]);
+  if(field==='pyreATK') RUN[field]=Math.min(50,RUN[field]);
+  if(field==='pyreArmor') RUN[field]=Math.min(200,RUN[field]);
+  // FIX #2: ID is now exactly "s_{field}" — matching what's in the HTML
+  const el=document.getElementById('s_'+field);
+  if(el) el.textContent=RUN[field];
+  if(field==='ring'){renderRingBar();setHellSpeed(RUN.ring);}
+  saveState();
+}
+
+let _resetPending = false;
+function handleResetTap(){
+  const btn = document.getElementById('resetBarBtn');
+  const cancel = document.getElementById('resetCancelBtn');
+  if(!_resetPending){
+    _resetPending = true;
+    btn.textContent = '⚠️ TAP AGAIN TO RESET';
+    btn.classList.add('confirming');
+    cancel.classList.add('show');
+    playSound('warning');
+    // Auto-cancel after 3 seconds
+    setTimeout(()=>{ if(_resetPending) cancelReset(); }, 3000);
+  } else {
+    cancelReset();
+    resetRun();
+  }
+}
+function cancelReset(){
+  _resetPending = false;
+  const btn = document.getElementById('resetBarBtn');
+  const cancel = document.getElementById('resetCancelBtn');
+  if(btn){ btn.textContent = '🔄 NEW RUN'; btn.classList.remove('confirming'); }
+  if(cancel){ cancel.classList.remove('show'); }
+}
+function resetRunConfirm(){ handleResetTap(); }
+function resetRun(){
+  localStorage.removeItem(SAVE_KEY);
+  Object.assign(RUN,{
+    primaryClanKey:null,primaryChampId:null,primaryChampName:null,primaryPathId:null,primaryPathName:null,
+    alliedClanKey:null,alliedChampId:null,alliedChampName:null,
+    covenant:0,mutators:new Set(),ring:1,
+    pyreHP:200,pyreATK:5,pyreArmor:0,
+    gold:0,pactShards:0,dlcActive:false,
+    deckCards:[],spellCards:[],
+    acquired:{herzal:[],divine:[],trinkets:[],steel:[],magic:[],boss:[],caverns:[],purged:[],synthesis:[]},
+    currentBoss:null,currentBossVariant:null,currentWave:1,
+    aiHistory:[],done:false,floorEchoes:[0,0,0],setupStep:0
+  });
+  document.getElementById('aiMsgs').innerHTML='';
+  renderRingBar();switchTab('team');
+}
+
+// ═══════════════════════════════════════════════════════════════
+// TEAM RECOMMENDATIONS
+// ═══════════════════════════════════════════════════════════════
+function showTeamRecs(){
+  playSound('tap');
+  const main=document.getElementById('main');main.innerHTML='';
+  const wrap=document.createElement('div');wrap.className='tabContent';
+  const header=document.createElement('div');header.style.cssText='padding:14px 14px 8px;';
+  const cup=getCovCup();
+  header.innerHTML=`
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px">
+      <div><div class="cardTitle"><span class="ico">💡</span>TEAM RECOMMENDATIONS</div>
+        <div style="font-size:11px;color:var(--muted)">Validated C25 combos — tap to expand</div></div>
+      <button class="editBtn" onclick="switchTab('team')">← BACK</button>
+    </div>
+    <div style="margin-bottom:6px;font-size:11px;color:var(--muted)">
+      Your Covenant: <span style="color:var(--accent2);font-weight:700">${RUN.covenant}</span> — ${cup?.name||'Standard'} ${cup?.emoji||''}
+    </div>`;
+  wrap.appendChild(header);
+  TEAM_RECS.forEach(rec=>{
+    const pc=CLANS[rec.primary];
+    const div=document.createElement('div');div.className='recCard';
+    div.innerHTML=`
+      <div class="recHead" onclick="toggleRec(this)">
+        <span class="tierBadge ${rec.tier}">${rec.tier}</span>
+        <div style="flex:1"><div class="recCombo">${pc?.emoji||''} ${rec.combo}</div></div>
+        <span style="font-size:14px;color:var(--muted);transition:transform 0.2s" class="recChev">▼</span>
+      </div>
+      <div class="recBody">
+        <div class="recWhy">📋 ${rec.why}</div>
+        <div class="recPath">🎯 ${rec.path}</div>
+        <div class="recWeak">⚠️ ${rec.weakness}</div>
+        ${rec.dlc?`<div class="recDLC">💎 DLC: ${rec.dlc}</div>`:''}
+        <div style="margin-top:8px;font-size:11px;color:var(--muted)">🌊 vs Seraph: ${rec.seraph}</div>
+        <button class="nextBtn" style="margin-top:12px" onclick="applyRec('${rec.primary}','${rec.allied}')">USE THIS BUILD →</button>
+      </div>`;
+    wrap.appendChild(div);
+  });
+  main.appendChild(wrap);
+}
+function toggleRec(head){
+  const body=head.nextElementSibling;const chev=head.querySelector('.recChev');
+  body.classList.toggle('open');chev.style.transform=body.classList.contains('open')?'rotate(180deg)':'none';
+  playSound('tap');
+}
+function applyRec(primary,allied){
+  RUN.primaryClanKey=primary;RUN.alliedClanKey=allied;
+  const pc=CHAMPIONS[primary];if(pc){RUN.primaryChampId=pc[0].id;RUN.primaryChampName=pc[0].name;}
+  const ac=CHAMPIONS[allied];if(ac){RUN.alliedChampId=ac[0].id;RUN.alliedChampName=ac[0].name;}
+  RUN.setupStep=2;saveState();switchTab('team');playSound('confirm');
+}
+function getCovCup(){return COV_CUPS.find(c=>RUN.covenant>=c.range[0]&&RUN.covenant<=c.range[1]);}
+
+// ═══════════════════════════════════════════════════════════════
+// STORE TAB
+// ═══════════════════════════════════════════════════════════════
+let openSecs=new Set(['herzal']);let sSearch='';let activeStoreFilter='all';
+
+// Returns the pool of suggestions for a given store section
+function getStoreInventory(nodeId){
+  // Filter artifact lists by clan relevance if run is configured
+  const pc=RUN.primaryClanKey, ac=RUN.alliedClanKey;
+  const clanMatch=(a)=>{
+    if(!pc) return true; // no run set up yet — show all
+    if(a.clan==='clanless') return true;
+    return a.clan===pc || a.clan===ac;
+  };
+  switch(nodeId){
+    case 'herzal':
+    case 'trinkets':
+      // Both draw from clanless + primary + allied artifact pools
+      return [...ARTIFACTS_CLANLESS,...ARTIFACTS_HELLHORNED,...ARTIFACTS_AWOKEN,...ARTIFACTS_STYGIAN,...ARTIFACTS_UMBRA,...ARTIFACTS_MELTING,...ARTIFACTS_WURMKIN]
+        .filter(clanMatch)
+        .map(a=>({name:a.name,effect:a.effect,priority:a.priority,note:a.note,clan:a.clan}));
+    case 'steel':
+      return UNIT_UPGRADES.map(u=>({name:u.name,effect:u.effect,priority:u.priority,note:u.note,rarity:u.rarity,cost:u.cost,clans:u.clans}));
+    case 'magic':
+      return SPELL_UPGRADES.map(s=>({name:s.name,effect:s.effect,priority:s.priority,note:s.note,rarity:s.rarity,cost:s.cost}));
+    case 'boss':
+      return ARTIFACTS_BOSS.map(a=>({name:a.name,effect:a.effect,priority:a.priority,note:a.note}));
+    case 'caverns':
+      return ARTIFACTS_CAVERNS.map(a=>({name:a.name,effect:a.effect,priority:a.priority,note:a.note}));
+    case 'divine':
+      return [...ARTIFACTS_DIVINE,...DARK_TEMPLE_UNIT,...DARK_TEMPLE_SPELL].map(a=>({name:a.name,effect:a.effect,priority:a.priority,note:a.note}));
+    case 'synthesis':
+      return DARK_TEMPLE_UNIT.map(a=>({name:a.name,effect:a.effect,priority:a.priority,note:a.note}));
+    case 'purged':
+      // For purged, suggestions come from all card names in CARD_DB
+      const allCardNames=[];
+      Object.values(CARD_DB).forEach(list=>list.forEach(c=>allCardNames.push({name:c.name,effect:c.rarity||'',priority:'',note:''})));
+      return allCardNames;
+    default: return [];
+  }
+}
+
+function renderStore(wrap){
+  wrap.innerHTML='';
+  // Search bar
+  const sw=document.createElement('div');sw.className='searchWrap';
+  sw.innerHTML=`<input class="srchInput" placeholder="🔍 Search items, upgrades, artifacts…" value="${sSearch}" oninput="sSearch=this.value;switchTab('store')">`;
+  wrap.appendChild(sw);
+
+  // Total acquired count badge
+  const totalAcq=Object.values(RUN.acquired).reduce((s,a)=>s+(a?.length||0),0);
+  if(totalAcq>0){
+    const summary=document.createElement('div');summary.style.cssText='padding:4px 14px 6px;font-size:11px;color:var(--muted)';
+    summary.innerHTML=`📦 ${totalAcq} item${totalAcq!==1?'s':''} tracked this run`;
+    wrap.appendChild(summary);
+  }
+
+  MAP_NODES.forEach(node=>{
+    const acq=RUN.acquired[node.id]||[];
+    const allSuggestions=getStoreInventory(node.id);
+    const searchLower=sSearch.toLowerCase();
+    const filteredAcq=sSearch?acq.filter(n=>n.toLowerCase().includes(searchLower)):acq;
+    const filteredSugg=allSuggestions.filter(s=>!acq.includes(s.name)&&(!sSearch||s.name.toLowerCase().includes(searchLower)||s.effect.toLowerCase().includes(searchLower)));
+    const open=openSecs.has(node.id)||(!!sSearch&&(filteredAcq.length>0||filteredSugg.length>0));
+    if(sSearch&&filteredAcq.length===0&&filteredSugg.length===0) return; // hide empty sections during search
+
+    const nd=document.createElement('div');nd.style.cssText='margin-bottom:6px';
+    const borderColor=node.color||'rgba(180,60,255,0.25)';
+    nd.innerHTML=`<div class="secHeader" onclick="toggleSec('${node.id}')" style="border-left:3px solid ${borderColor}">
+      <div>
+        <div class="secTitle">${node.icon} ${node.title} <span style="color:var(--accent2);font-size:11px">${acq.length>0?'('+acq.length+' tracked)':''}</span></div>
+        <div style="font-size:10px;color:var(--muted);margin-top:2px">${node.info}</div>
+      </div>
+      <span class="secChevron ${open?'open':''}">▼</span></div>`;
+
+    if(open){
+      const listDiv=document.createElement('div');listDiv.className='itemList';
+
+      // ── ACQUIRED items row ──
+      if(filteredAcq.length>0){
+        const acqLabel=document.createElement('div');acqLabel.style.cssText='font-size:9px;font-weight:800;letter-spacing:1.5px;color:var(--green);margin-bottom:6px;text-transform:uppercase';
+        acqLabel.textContent='✓ ACQUIRED THIS RUN';
+        listDiv.appendChild(acqLabel);
+        filteredAcq.forEach(name=>{
+          // Try to find full data for this item
+          const data=allSuggestions.find(s=>s.name===name);
+          const chip=document.createElement('div');
+          chip.className='storeItemAcq';
+          chip.style.cssText=`background:rgba(40,200,80,0.08);border:1px solid rgba(40,200,80,0.3);border-radius:10px;padding:8px 10px;margin-bottom:5px;display:flex;align-items:flex-start;gap:8px`;
+          chip.innerHTML=`
+            <div style="flex:1;min-width:0">
+              <div style="font-size:13px;font-weight:700;color:var(--green)">✓ ${name}</div>
+              ${data?`<div style="font-size:11px;color:var(--muted);margin-top:2px;line-height:1.4">${data.effect}</div>`:''}
+              ${data?.note?`<div style="font-size:10px;color:var(--cyan);margin-top:3px;line-height:1.3">💡 ${data.note}</div>`:''}
+            </div>
+            <button onclick="removeItem('${node.id}','${name.replace(/'/g,"\\'").replace(/"/g,"'")}');event.stopPropagation()" style="background:rgba(255,30,30,0.15);border:1px solid rgba(255,30,30,0.4);color:var(--red);border-radius:6px;padding:3px 8px;cursor:pointer;font-size:11px;flex-shrink:0">✕</button>`;
+          listDiv.appendChild(chip);
+        });
+      }
+
+      // ── AVAILABLE POOL (suggestions) ──
+      const showSugg=filteredSugg.slice(0,node.id==='purged'?8:15);
+      if(showSugg.length>0){
+        const suggLabel=document.createElement('div');suggLabel.style.cssText='font-size:9px;font-weight:800;letter-spacing:1.5px;color:var(--muted);margin:10px 0 6px;text-transform:uppercase';
+        suggLabel.textContent=node.id==='purged'?'CARDS IN DATABASE':'AVAILABLE POOL';
+        listDiv.appendChild(suggLabel);
+        showSugg.forEach(item=>{
+          const pc2=item.priority;
+          const prioColor=pc2==='S'?'#ffd700':pc2==='A'?'#c040ff':pc2==='B'?'#4488ff':'var(--muted)';
+          const div=document.createElement('div');
+          div.style.cssText=`background:rgba(180,60,255,0.06);border:1px solid rgba(180,60,255,0.15);border-radius:10px;padding:8px 10px;margin-bottom:5px;cursor:pointer;transition:all 0.15s`;
+          div.innerHTML=`
+            <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:8px">
+              <div style="flex:1;min-width:0">
+                <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
+                  <span style="font-size:13px;font-weight:700">${item.name}</span>
+                  ${pc2?`<span style="font-size:9px;font-weight:800;color:${prioColor};border:1px solid ${prioColor};border-radius:4px;padding:1px 5px">${pc2}</span>`:''}
+                  ${item.rarity==='rare'?'<span style="font-size:9px;color:#ff8080;font-weight:700">RARE</span>':item.rarity==='common'?'<span style="font-size:9px;color:var(--muted)">COMMON</span>':''}
+                  ${item.cost?`<span style="font-size:9px;color:var(--gold)">${typeof item.cost==='number'?item.cost+'g':item.cost}</span>`:''}
+                </div>
+                <div style="font-size:11px;color:var(--text);margin-top:3px;line-height:1.4">${item.effect}</div>
+                ${item.note?`<div style="font-size:10px;color:var(--muted);margin-top:3px;line-height:1.3;font-style:italic">${item.note}</div>`:''}
+              </div>
+              <button style="background:rgba(40,200,80,0.15);border:1px solid rgba(40,200,80,0.4);color:var(--green);border-radius:6px;padding:3px 8px;cursor:pointer;font-size:11px;flex-shrink:0;white-space:nowrap" onclick="addItem('${node.id}','${item.name.replace(/'/g,"\\'").replace(/"/g,"'")}');event.stopPropagation()">+ TAKE</button>
+            </div>`;
+          div.onmouseenter=()=>{div.style.background='rgba(180,60,255,0.12)';div.style.borderColor='rgba(180,60,255,0.35)';};
+          div.onmouseleave=()=>{div.style.background='rgba(180,60,255,0.06)';div.style.borderColor='rgba(180,60,255,0.15)';};
+          listDiv.appendChild(div);
+        });
+        if(filteredSugg.length>showSugg.length){
+          const more=document.createElement('div');more.style.cssText='font-size:11px;color:var(--muted);padding:4px 2px';
+          more.textContent=`+${filteredSugg.length-showSugg.length} more (search to filter)`;
+          listDiv.appendChild(more);
+        }
+      }
+
+      // ── CUSTOM INPUT (for purged cards or manual entry) ──
+      const inpWrap=document.createElement('div');inpWrap.style.cssText='display:flex;gap:6px;margin-top:10px';
+      const placeholder=node.id==='purged'?'Card name purged from deck…':`Add ${node.title} item manually…`;
+      inpWrap.innerHTML=`<input class="modalInput" id="inp_${node.id}" placeholder="${placeholder}" style="margin:0;flex:1" onkeydown="if(event.key==='Enter'){addItem('${node.id}',this.value);this.value='';}"><button class="editBtn" onclick="addItem('${node.id}',document.getElementById('inp_${node.id}').value);document.getElementById('inp_${node.id}').value=''">+ ADD</button>`;
+      listDiv.appendChild(inpWrap);
+
+      nd.appendChild(listDiv);
+    }
+    wrap.appendChild(nd);
+  });
+}
+function toggleSec(id){playSound('tap');openSecs.has(id)?openSecs.delete(id):openSecs.add(id);switchTab('store');}
+function addItem(sec,name){
+  if(!name||!name.trim())return;
+  playSound('confirm');
+  const arr=RUN.acquired[sec]||(RUN.acquired[sec]=[]);
+  if(!arr.includes(name.trim()))arr.push(name.trim());
+  saveState();switchTab('store');
+}
+function removeItem(sec,name){
+  const arr=RUN.acquired[sec]||[];
+  const i=arr.indexOf(name);if(i>-1)arr.splice(i,1);
+  saveState();switchTab('store');
+}
+function addPurge(){const el=document.getElementById('purgeIn');if(!el)return;const n=el.value.trim();if(!n)return;addItem('purged',n);}
+
+// ═══════════════════════════════════════════════════════════════
+// TRAIN TAB
+// ═══════════════════════════════════════════════════════════════
+const FLOOR_LABELS=['BOTTOM FLOOR','MIDDLE FLOOR','TOP FLOOR'];
+const FLOOR_HINTS=['Pyre Guard — tanks absorb final hits','Sustained DPS — scaling damage','AoE & Slay — clear incoming waves'];
+const CLAN_SPRITES={hellhorned:'😈',awoken:'🌿',stygian:'❄️',umbra:'🌑',melting:'🕯️',wurmkin:'🐛',clanless:'⚔️'};
+
+function renderTrain(wrap){
+  wrap.innerHTML='';
+  if(!RUN.primaryClanKey){wrap.innerHTML=`<div class="emptyState"><div class="emptyIco">🚂</div><p>Complete team setup first.</p></div>`;return;}
+  const tw=document.createElement('div');tw.className='trainWrap';
+  const warnings=getCovenantWarnings();
+  if(warnings.length){
+    const wDiv=document.createElement('div');wDiv.className='card';wDiv.style.cssText='border-color:rgba(255,150,0,0.4)';
+    wDiv.innerHTML=`<div class="cardTitle"><span class="ico">⚠️</span>ACTIVE CONSTRAINTS</div>`+warnings.map(w=>`<div class="counterTip">${w}</div>`).join('');
+    tw.appendChild(wDiv);
+  }
+  for(let f=3;f>=1;f--){
+    const fl=document.createElement('div');fl.className='floor';
+    const cap=f===2&&RUN.covenant>=20?2:3;
+    const echoes=RUN.floorEchoes[f-1]||0;
+    fl.innerHTML=`
+      <div class="floorLabel">
+        <span class="floorName">${FLOOR_LABELS[f-1]}${f===2&&RUN.covenant>=20?' <span class="pill danger" style="font-size:8px">-1 CAP</span>':''}</span>
+        <span style="font-size:10px;color:var(--muted)">${FLOOR_HINTS[f-1]}</span>
+        ${RUN.dlcActive&&RUN.primaryClanKey==='wurmkin'?`<span style="font-size:10px;color:var(--cyan)">⚡${echoes}</span>`:''}
+      </div>
+      <div class="unitSlots" id="floor${f}slots"></div>`;
+    const spells=RUN.spellCards.filter(s=>s.floor===f);
+    if(spells.length){
+      const sz=document.createElement('div');sz.className='spellZone';
+      spells.forEach(sp=>{
+        const col=SPELL_COLORS[sp.effect_type]||'#c040ff';
+        const sc=document.createElement('div');sc.className='spellCard';
+        sc.style.cssText=`border-color:${col};color:${col};background:${col}22`;
+        sc.innerHTML=`✨ ${sp.name}${sp.upgrade?` <span style="font-size:9px;opacity:0.7">[${sp.upgrade}]</span>`:''}`;
+        sc.onclick=()=>spellOptions(sp.id);
+        sz.appendChild(sc);
+      });
+      fl.appendChild(sz);
+    }
+    tw.appendChild(fl);
+    if(f>1){const rail=document.createElement('div');rail.className='railLine';rail.innerHTML=`<div class="railDot"></div>`;tw.appendChild(rail);}
+  }
+  // Pyre panel — FIX #2: DOM IDs for pyre stats match adj() field names exactly
+  const pp=document.createElement('div');pp.className='pyrePanel';
+  pp.innerHTML=`
+    <canvas id="pyreCanvas"></canvas>
+    <div class="pyreName">🔥 PYRE HEART</div>
+    <div class="pyreStats">
+      <div class="pyreStat"><div class="pyreStatLabel">HP</div>
+        <div class="pyreStatVal" id="s_pyreHP" style="color:#ff4444">${RUN.pyreHP}</div>
+        <div class="statCtrl" style="justify-content:center;margin-top:4px">
+          <button onclick="adj('pyreHP',-5)">−</button>
+          <button onclick="adj('pyreHP',5)">+</button></div></div>
+      <div class="pyreStat"><div class="pyreStatLabel">ATK</div>
+        <div class="pyreStatVal" id="s_pyreATK" style="color:#ffaa30">${RUN.pyreATK}</div>
+        <div class="statCtrl" style="justify-content:center;margin-top:4px">
+          <button onclick="adj('pyreATK',-1)">−</button>
+          <button onclick="adj('pyreATK',1)">+</button></div></div>
+      <div class="pyreStat"><div class="pyreStatLabel">ARMOR</div>
+        <div class="pyreStatVal" id="s_pyreArmor" style="color:var(--blue)">${RUN.pyreArmor}</div>
+        <div class="statCtrl" style="justify-content:center;margin-top:4px">
+          <button onclick="adj('pyreArmor',-5)">−</button>
+          <button onclick="adj('pyreArmor',5)">+</button></div></div>
+      ${RUN.dlcActive?`<div class="pyreStat"><div class="pyreStatLabel">SHARDS</div>
+        <div class="pyreStatVal" id="s_pactShards" style="color:var(--cyan)">${RUN.pactShards}</div>
+        <div class="statCtrl" style="justify-content:center;margin-top:4px">
+          <button onclick="adj('pactShards',-5)">−</button>
+          <button onclick="adj('pactShards',5)">+</button></div></div>`:''}
+    </div>`;
+  tw.appendChild(pp);
+  // Deck summary
+  const total=RUN.deckCards.length+RUN.spellCards.length;
+  const bloat=calcBloat();
+  const dh=total<=24?'ok':total<=28?'warn':'danger';
+  const ds=document.createElement('div');ds.className='card';
+  ds.innerHTML=`
+    <div class="cardTitle"><span class="ico">🃏</span>DECK SUMMARY</div>
+    <div class="statRow"><span class="statLabel">Total Cards</span><span class="statVal"><span class="pill ${dh}">${total}/~24</span></span></div>
+    <div class="deckBar"><div class="deckBarFill" style="width:${Math.min(100,(total/30)*100)}%;background:${total<=24?'var(--green)':total<=28?'var(--melting)':'var(--red)'}"></div></div>
+    <div class="statRow"><span class="statLabel">Units</span><span class="statVal">${RUN.deckCards.filter(c=>!c.permanent_dead).length}</span></div>
+    <div class="statRow"><span class="statLabel">Spells</span><span class="statVal">${RUN.spellCards.length}</span></div>
+    ${bloat>0?`<div class="statRow"><span class="statLabel">Dead Draws</span><span class="statVal" style="color:var(--red)">${bloat} Deadweights ⚠️</span></div>`:''}
+    <button class="nextBtn" style="margin-top:10px" onclick="openAddModal()">+ ADD CARD</button>`;
+  tw.appendChild(ds);
+  wrap.appendChild(tw);
+  requestAnimationFrame(()=>{
+    for(let f=1;f<=3;f++){
+      const slotsEl=document.getElementById(`floor${f}slots`);if(!slotsEl)continue;
+      RUN.deckCards.filter(u=>u.floor===f&&!u.permanent_dead).forEach(u=>slotsEl.appendChild(buildUnitSlot(u)));
+      const ab=document.createElement('div');ab.className='addUnitBtn';
+      ab.innerHTML=`+<div class="addUnitSub">UNIT</div>`;
+      ab.onclick=()=>openAddModal(f,'unit');
+      slotsEl.appendChild(ab);
+    }
+  });
+}
+
+function getUnitClan(name){
+  for(const [key,list] of Object.entries(CARD_DB)){
+    if(key.includes('units')&&list.find(c=>c.name===name)) return key.replace('_units','');
+  }
+  return 'clanless';
+}
+
+function calcBloat(){
+  let b=0;
+  if(RUN.covenant>=2) b++;
+  if(RUN.covenant>=17) b++;
+  if(RUN.covenant>=6) b++;if(RUN.covenant>=8) b++;
+  if(RUN.covenant>=13) b++;if(RUN.covenant>=15) b++;
+  return b;
+}
+function getCovenantWarnings(){
+  const w=[];
+  if(RUN.covenant>=9) w.push(`Pyre starts at ${RUN.covenant>=24?55:75} HP — every leak matters`);
+  if(RUN.covenant>=10) w.push('Emberdrain on top floor — plan first unit placement each turn');
+  if(RUN.covenant>=17) w.push('2 Deadweights in starting deck — purge ASAP');
+  if(RUN.covenant>=20) w.push('Middle floor -1 capacity — consider top+bottom strategy');
+  if(RUN.covenant>=25) w.push('Seraph +1000 HP · Last Divinity +1500 HP — scaling is everything');
+  return w;
+}
+
+function buildUnitSlot(u){
+  const slot=document.createElement('div');
+  slot.className='unitSlot occupied'+(u.dead?' dead':'')+(u.endless?' endless':'');
+  slot.id='unit_'+u.id;
+  const sprite=u.emoji||CLAN_SPRITES[getUnitClan(u.name)]||'⚔️';
+  slot.innerHTML=`
+    <div class="unitSprite">${sprite}</div>
+    <div class="unitName">${u.name.split(' ').slice(0,2).join(' ')}</div>
+    <div style="display:flex;gap:3px;justify-content:center">
+      <div class="unitATK">⚔️${u.atk||'?'}</div>
+      <div class="unitHP">❤️${u.hp||'?'}</div>
+    </div>
+    ${u.burnout!=null?`<div class="burnoutBadge">🔥${u.burnout}</div>`:''}
+    ${u.status&&Object.keys(u.status).length?`<div style="font-size:8px;color:var(--accent);text-align:center">${Object.entries(u.status).map(([k,v])=>k.slice(0,3).toUpperCase()+v).join(' ')}</div>`:''}`;
+  slot.onclick=()=>openUnitModal(u.id);
+  slot.oncontextmenu=(e)=>{e.preventDefault();markUnitDead(u.id);};
+  return slot;
+}
+
+// ── UNIT MODAL ──
+function openUnitModal(uid){
+  playSound('tap');
+  const u=RUN.deckCards.find(c=>c.id===uid);if(!u)return;
+  const mod=document.getElementById('unitMod');mod.classList.remove('h');
+  const box=document.getElementById('unitBoxInner');
+  const statusKeys=['rage','spikes','armor','regen','frostbite','multistrike','stealth','lifesteal','burnout','daze','sap'];
+  box.innerHTML=`
+    <div class="unitBoxTitle">
+      <span>${u.emoji||CLAN_SPRITES[getUnitClan(u.name)]||'⚔️'} ${u.name}</span>
+      <button class="closeBtn" onclick="closeUnitModal()">✕</button>
+    </div>
+    <div class="modalRow"><div class="modalLabel">FLOOR</div>
+      <select class="modalSelect" onchange="updateUnit('${uid}','floor',parseInt(this.value))">
+        <option value="1" ${u.floor===1?'selected':''}>Floor 1 — Bottom (Pyre Guard)</option>
+        <option value="2" ${u.floor===2?'selected':''}>Floor 2 — Middle (DPS)</option>
+        <option value="3" ${u.floor===3?'selected':''}>Floor 3 — Top (AoE/Slay)</option>
+      </select></div>
+    <div class="modalRow"><div class="modalLabel">ATK / HP</div>
+      <div style="display:flex;gap:8px">
+        <input class="modalInput" type="number" placeholder="ATK" value="${u.atk||''}" oninput="updateUnit('${uid}','atk',parseInt(this.value)||0)" style="flex:1">
+        <input class="modalInput" type="number" placeholder="HP" value="${u.hp||''}" oninput="updateUnit('${uid}','hp',parseInt(this.value)||0)" style="flex:1">
+      </div></div>
+    <div class="modalRow"><div class="modalLabel">UPGRADE APPLIED</div>
+      <input class="modalInput" placeholder="e.g. Multistrike, Armor 20…" value="${u.upgrade||''}" oninput="updateUnit('${uid}','upgrade',this.value)"></div>
+    <div class="modalRow"><div class="modalLabel">STATUS EFFECTS</div>
+      <div class="statusRow" id="statusRow_${uid}">${statusKeys.map(k=>`
+        <div class="statusChip ${u.status&&u.status[k]?'active':''}" onclick="toggleStatus('${uid}','${k}',this)">
+          ${k.toUpperCase()}${u.status&&u.status[k]?' '+u.status[k]:''}
+        </div>`).join('')}</div></div>
+    ${u.burnout!=null?`<div class="modalRow"><div class="modalLabel">BURNOUT COUNTER</div>
+      <div class="statCtrl">
+        <button onclick="updateUnit('${uid}','burnout',Math.max(0,(RUN.deckCards.find(c=>c.id==='${uid}')?.burnout||0)-1));document.getElementById('unitMod').querySelector('.unitBox').innerHTML='';openUnitModal('${uid}')">−</button>
+        <span class="statNum">${u.burnout}</span>
+        <button onclick="updateUnit('${uid}','burnout',(RUN.deckCards.find(c=>c.id==='${uid}')?.burnout||0)+1);document.getElementById('unitMod').querySelector('.unitBox').innerHTML='';openUnitModal('${uid}')">+</button>
+      </div></div>`:''}
+    <div class="actionBtns">
+      <button class="actionBtn warn" onclick="markUnitDead('${uid}');closeUnitModal()">💀 Died This Battle</button>
+      <button class="actionBtn danger" onclick="removeUnit('${uid}');closeUnitModal()">🗑️ Remove Forever</button>
+    </div>`;
+  mod.onclick=(e)=>{if(e.target===mod)closeUnitModal();};
+}
+function closeUnitModal(){document.getElementById('unitMod').classList.add('h');switchTab('train');}
+function updateUnit(uid,field,val){
+  const u=RUN.deckCards.find(c=>c.id===uid);if(!u)return;
+  u[field]=val;saveState();
+}
+function toggleStatus(uid,key,el){
+  const u=RUN.deckCards.find(c=>c.id===uid);if(!u)return;
+  if(!u.status) u.status={};
+  if(u.status[key]){delete u.status[key];el.classList.remove('active');el.textContent=key.toUpperCase();}
+  else{const v=parseInt(prompt(`Value for ${key.toUpperCase()}:`,'5'))||5;u.status[key]=v;el.classList.add('active');el.textContent=key.toUpperCase()+' '+v;}
+  saveState();
+}
+function markUnitDead(uid){const u=RUN.deckCards.find(c=>c.id===uid);if(!u)return;u.dead=!u.dead;saveState();switchTab('train');playSound('warning');}
+function removeUnit(uid){const i=RUN.deckCards.findIndex(c=>c.id===uid);if(i>-1)RUN.deckCards.splice(i,1);saveState();switchTab('train');}
+
+// ── ADD CARD MODAL ──
+let addModalFloor=1,addModalType='unit',cardFilter='';
+function openAddModal(floor,type){
+  playSound('tap');addModalFloor=floor||1;addModalType=type||'unit';cardFilter='';
+  document.getElementById('addMod').style.display='flex';
+  renderAddModal();
+}
+function renderAddModal(){
+  const box=document.getElementById('addBoxInner');
+  const allCards=getAllCards(addModalType);
+  const filtered=cardFilter?allCards.filter(c=>c.name.toLowerCase().includes(cardFilter.toLowerCase())):allCards;
+  box.innerHTML=`
+    <div class="unitBoxTitle"><span>+ ADD ${addModalType.toUpperCase()}</span><button class="closeBtn" onclick="closeAddModal()">✕</button></div>
+    <div style="display:flex;gap:8px;margin-bottom:10px">
+      <button class="fxBtn ${addModalType==='unit'?'active':''}" onclick="addModalType='unit';renderAddModal()">UNITS</button>
+      <button class="fxBtn ${addModalType==='spell'?'active':''}" onclick="addModalType='spell';renderAddModal()">SPELLS</button>
+    </div>
+    <input class="cardSearch" placeholder="Search cards…" value="${cardFilter}" oninput="cardFilter=this.value;renderAddModal()">
+    <div class="cardList">
+      ${filtered.slice(0,30).map(c=>`
+        <div class="cardItem" onclick="addCard('${c.name.replace(/'/g,"\\'")}','${addModalType}',${addModalFloor})">
+          <div><div class="cardItemName">${c.name}</div><div class="cardItemSub">${c.rarity||''} ${c.abilities?c.abilities.slice(0,1).join(' · '):''}</div></div>
+          <span class="cardItemType ${addModalType}">${addModalType.toUpperCase()}</span>
+        </div>`).join('')}
+    </div>
+    <div style="margin-top:8px;font-size:11px;color:var(--muted)">Showing ${Math.min(30,filtered.length)} of ${filtered.length}</div>`;
+}
+function getAllCards(type){
+  const cards=[];
+  Object.entries(CARD_DB).forEach(([key,list])=>{
+    if((type==='unit'&&key.includes('unit'))||(type==='spell'&&key.includes('spell'))){
+      list.forEach(c=>cards.push({...c,clan:key.replace('_units','').replace('_spells','')}));
+    }
+  });
+  return cards.sort((a,b)=>a.name.localeCompare(b.name));
+}
+function addCard(name,type,floor){
+  playSound('confirm');
+  const uid='c'+Date.now()+Math.random().toString(36).slice(2,6);
+  if(type==='unit'){
+    const def=getAllCards('unit').find(c=>c.name===name);
+    RUN.deckCards.push({
+      id:uid,name,floor:floor||1,
+      atk:def?.atk||0,hp:def?.hp||0,
+      upgrade:'',spells:[],status:{},
+      burnout:def?.abilities?.some(a=>a.toLowerCase().includes('burnout'))?5:null,
+      endless:def?.abilities?.some(a=>a.toLowerCase().includes('endless'))||false,
+      isChampion:def?.rarity==='champion',
+      dead:false,permanent_dead:false,
+      emoji:CLAN_SPRITES[getUnitClan(name)]||'⚔️'
+    });
+  } else {
+    const def=getAllCards('spell').find(c=>c.name===name);
+    RUN.spellCards.push({
+      id:uid,name,floor:floor||1,
+      effect_type:def?.effect_type||'damage',
+      upgrade:'',
+      consume:def?.abilities?.some(a=>a.toLowerCase().includes('consume'))||false
+    });
+  }
+  saveState();closeAddModal();switchTab('train');
+}
+function closeAddModal(){document.getElementById('addMod').style.display='none';}
+function spellOptions(sid){
+  playSound('tap');
+  const sp=RUN.spellCards.find(s=>s.id===sid);if(!sp)return;
+  if(sp.consume&&confirm(`${sp.name}\n\nMark as Consumed (remove from deck)?`)){
+    RUN.spellCards=RUN.spellCards.filter(s=>s.id!==sid);
+    saveState();switchTab('train');
+  }
+}
+
+// ═══════════════════════════════════════════════════════════════
+// DASHBOARD TAB
+// ═══════════════════════════════════════════════════════════════
+let openPanels=new Set(['covenant']);
+function renderDashboard(wrap){
+  if(!RUN.primaryClanKey){wrap.innerHTML=`<div class="emptyState"><div class="emptyIco">📊</div><p>Complete team setup to unlock the dashboard.</p></div>`;return;}
+  wrap.innerHTML='';
+  const activePens=COV_PENALTIES.filter(p=>p.rank<=RUN.covenant);
+  const cup=getCovCup();
+  wrap.appendChild(makeAccordion('covenant','⚔️ COVENANT PRESSURE',openPanels.has('covenant'),`
+    <div style="display:flex;align-items:center;gap:10px;margin-bottom:12px">
+      ${cup?`<span class="pill ${RUN.covenant<=9?'ok':RUN.covenant<=19?'warn':'danger'}">${cup.emoji} ${cup.name}</span>`:''}
+      <span class="covBadge ${RUN.covenant===0?'c0':RUN.covenant<=9?'c1':RUN.covenant<=19?'c2':'c3'}">C${RUN.covenant}</span>
+    </div>
+    ${activePens.length?
+      activePens.map(p=>`<div class="penChip ${p.cat}">C${p.rank}: ${p.name}</div>`).join('')+
+      '<div style="margin-top:10px">'+activePens.map(p=>`<div class="ringPrioRow"><div class="ringPrioLabel">C${p.rank} — ${p.name}</div><div class="ringPrioText">${p.short}</div></div>`).join('')+'</div>'
+      :'<div style="color:var(--muted);font-size:12px">No penalties active at Covenant 0.</div>'}`));
+  const total=RUN.deckCards.length+RUN.spellCards.length;
+  const bloat=calcBloat();const urgency=total>28?'danger':total>24?'warn':'ok';
+  wrap.appendChild(makeAccordion('deck','🃏 DECK HEALTH',openPanels.has('deck'),`
+    <div style="display:flex;align-items:center;gap:8px;margin-bottom:10px">
+      <span class="pill ${urgency}">${total} cards</span>
+      <span class="pill ${urgency==='ok'?'ok':'warn'}">${urgency==='ok'?'✓ Healthy':'⚠️ Oversized'}</span>
+    </div>
+    <div class="deckBar"><div class="deckBarFill" style="width:${Math.min(100,(total/30)*100)}%;background:${total<=24?'var(--green)':total<=28?'var(--melting)':'var(--red)'}"></div></div>
+    <div style="font-size:11px;color:var(--muted);margin:6px 0 10px">Target: 20–24 cards. Current: ${total}.${total>24?' Remove '+(total-22)+' cards.':''}</div>
+    ${bloat>0?`<div class="pill danger" style="margin-bottom:8px">⚠️ ${bloat} dead draws from covenant</div>`:''}
+    <div class="ringPrioRow"><div class="ringPrioLabel">Units</div><div class="ringPrioText">${RUN.deckCards.filter(c=>!c.permanent_dead).length} placed · ${RUN.deckCards.filter(c=>c.dead).length} dead this battle</div></div>
+    <div class="ringPrioRow"><div class="ringPrioLabel">Spells</div><div class="ringPrioText">${RUN.spellCards.length} active</div></div>
+    <div class="ringPrioRow"><div class="ringPrioLabel">Purged</div><div class="ringPrioText">${(RUN.acquired.purged||[]).length} removed</div></div>`));
+  const rec=TEAM_RECS.find(r=>r.primary===RUN.primaryClanKey&&r.allied===RUN.alliedClanKey);
+  const pc=CLANS[RUN.primaryClanKey],ac=RUN.alliedClanKey?CLANS[RUN.alliedClanKey]:null;
+  wrap.appendChild(makeAccordion('synergy','💎 BUILD SYNERGY',openPanels.has('synergy'),`
+    <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px">
+      ${rec?`<span class="tierBadge ${rec.tier}">${rec.tier}-TIER</span>`:'<span class="tierBadge U">UNRATED</span>'}
+      <span style="font-size:13px;font-weight:700">${pc?.emoji||''} ${pc?.full||'?'} + ${ac?.emoji||''} ${ac?.full||'?'}</span>
+    </div>
+    ${rec?`<div class="ringPrioRow"><div class="ringPrioLabel">Why it works</div><div class="ringPrioText">${rec.why}</div></div>
+      <div class="ringPrioRow"><div class="ringPrioLabel">Recommended Path</div><div class="ringPrioText">${rec.path}</div></div>
+      <div class="ringPrioRow"><div class="ringPrioLabel" style="color:var(--red)">Weakness</div><div class="ringPrioText">${rec.weakness}</div></div>
+      <div class="ringPrioRow"><div class="ringPrioLabel">vs Seraph</div><div class="ringPrioText">${rec.seraph}</div></div>
+      ${rec.dlc?`<div class="ringPrioRow"><div class="ringPrioLabel" style="color:var(--cyan)">DLC Note</div><div class="ringPrioText">${rec.dlc}</div></div>`:''}`
+    :'<div style="font-size:12px;color:var(--muted)">Combo not in database — ask the Advisor.</div>'}`));
+  const ring=RINGS[RUN.ring-1]||RINGS[0];
+  const nextMajor=RINGS.find(r=>r.major&&r.ring>RUN.ring);
+  wrap.appendChild(makeAccordion('rings','🗺️ RING PRIORITIES',openPanels.has('rings'),`
+    <div style="margin-bottom:10px">
+      <span class="pill info">Ring ${RUN.ring}: ${ring.name}</span>
+      ${ring.major?'<span class="pill danger" style="margin-left:6px">⚠️ MAJOR BOSS</span>':''}
+    </div>
+    <div class="ringPrioRow"><div class="ringPrioLabel">This Ring</div><div class="ringPrioText">${ring.notes}</div></div>
+    ${ring.boss_options.length?`<div class="ringPrioRow"><div class="ringPrioLabel">Possible Bosses</div><div class="ringPrioText">${ring.boss_options.join(' · ')}</div></div>`:''}
+    ${nextMajor?`<div class="ringPrioRow"><div class="ringPrioLabel">Next Major (Ring ${nextMajor.ring})</div><div class="ringPrioText">${nextMajor.boss_options.join(' / ')} — prepare now</div></div>`:''}
+    <div class="ringPrioRow"><div class="ringPrioLabel">Priorities</div><div class="ringPrioText">${RUN.ring<=3?'Purge Train Stewards. Lock in champion path. Set up core synergy.':RUN.ring<=6?'Stack boss-kill mechanic. Upgrade key cards. Manage deck size.':'Finalize build. No more Unit Banners. Boss package must be ready.'}</div></div>`));
+  // FIX #4: Seraph variant selector uses exact names matching ENEMIES.major_bosses data
+  const seraphVariants=['Temperant','Patient','Chaste','Diligent'];
+  wrap.appendChild(makeAccordion('boss','😇 BOSS PREP',openPanels.has('boss'),`
+    <div style="margin-bottom:10px">
+      <div class="ringPrioLabel">Ring 8 Seraph Variant</div>
+      <div style="display:flex;flex-wrap:wrap;gap:6px;margin-top:6px">
+        ${seraphVariants.map(v=>`<button class="fxBtn ${RUN.currentBossVariant===v?'active':''}" onclick="setSeraphVariant('${v}')">${v}</button>`).join('')}
+      </div>
+    </div>
+    ${RUN.currentBossVariant?getBossCounter(RUN.currentBossVariant):'<div style="color:var(--muted);font-size:12px">Tap a variant to see counter strategy.</div>'}
+    <div style="margin-top:10px" class="pill ${RUN.pactShards>=100?'danger':'info'}">${RUN.pactShards>=100?`💀 Last Divinity at ${RUN.pactShards} shards`:`⚡ ${RUN.pactShards}/100 Pact Shards`}</div>
+    <div style="margin-top:8px;font-size:12px;color:var(--accent2);font-weight:700">🪽 GILDED WINGS: Kill Wings FIRST each turn, then damage Seraph.</div>`));
+  const advisorBtn=document.createElement('div');advisorBtn.style.cssText='padding:10px 14px';
+  advisorBtn.innerHTML=`<button class="nextBtn" onclick="openAdvisor(true)">🔥 SEND FULL RUN TO ADVISOR</button>`;
+  wrap.appendChild(advisorBtn);
+}
+function makeAccordion(id,title,open,content){
+  const div=document.createElement('div');div.className='accordion';
+  div.innerHTML=`
+    <div class="accHead" onclick="togglePanel('${id}')">
+      <div class="accTitle">${title}</div>
+      <span class="accChev ${open?'open':''}">▼</span>
+    </div>
+    <div class="accBody ${open?'open':''}">${content}</div>`;
+  return div;
+}
+function togglePanel(id){playSound('tap');openPanels.has(id)?openPanels.delete(id):openPanels.add(id);switchTab('dashboard');}
+function setSeraphVariant(v){RUN.currentBossVariant=v;saveState();switchTab('dashboard');}
+function getBossCounter(variant){
+  const seraph=ENEMIES.major_bosses.find(b=>b.name==='Seraph');
+  const sv=seraph?.variants?.find(v=>v.name===variant);
+  if(!sv) return '';
+  return `<div class="counterTips">
+    <div class="ringPrioLabel" style="margin-bottom:6px">Seraph the ${variant}</div>
+    ${sv.abilities.map(a=>`<div class="abilityTag">${a}</div>`).join('')}
+    <div style="margin-top:8px;font-size:12px;line-height:1.6">${sv.counter}</div>
+    ${sv.special?`<div style="margin-top:6px;color:var(--accent2);font-size:11px;font-weight:700">⚡ ${sv.special}</div>`:''}
+  </div>`;
+}
+
+// ═══════════════════════════════════════════════════════════════
+// BATTLE TAB
+// ═══════════════════════════════════════════════════════════════
+function renderBattle(wrap){
+  wrap.innerHTML='';
+  if(!RUN.primaryClanKey){wrap.innerHTML=`<div class="emptyState"><div class="emptyIco">⚔️</div><p>Complete team setup first.</p></div>`;return;}
+  const ring=RINGS[RUN.ring-1]||RINGS[0];
+  const banner=document.createElement('div');banner.style.cssText='padding:10px 14px 0';
+  banner.innerHTML=`<div style="display:flex;align-items:center;gap:8px;margin-bottom:4px">
+    <span class="pill ${ring.major?'danger':'info'}">Ring ${RUN.ring}: ${ring.name}</span>
+    ${ring.major?'<span class="pill danger">MAJOR BOSS</span>':''}
+  </div>`;
+  wrap.appendChild(banner);
+  if(!RUN.currentBoss){
+    const sel=document.createElement('div');sel.className='card';
+    sel.innerHTML=`<div class="cardTitle"><span class="ico">👾</span>SELECT BOSS</div>
+      <div style="font-size:12px;color:var(--muted);margin-bottom:10px">Ring ${RUN.ring} bosses:</div>
+      <div class="optGrid" id="bossOptGrid"></div>`;
+    wrap.appendChild(sel);
+    requestAnimationFrame(()=>{
+      const grid=document.getElementById('bossOptGrid');
+      if(!grid) return;
+      ring.boss_options.forEach(b=>{
+        const btn=document.createElement('button');btn.className='optBtn';
+        btn.innerHTML=`<span class="optIco">${getBossEmoji(b)}</span><span style="font-size:12px">${b}</span>`;
+        btn.onclick=()=>selectBoss(b);
+        grid.appendChild(btn);
+      });
+    });
+    return;
+  }
+  const boss=findBoss(RUN.currentBoss);
+  if(boss){
+    const bCard=document.createElement('div');bCard.className='bossCard';
+    const variants=boss.variants||[];
+    const selV=variants.find(v=>v.name===RUN.currentBossVariant)||variants[0];
+    bCard.innerHTML=`
+      <div class="bossCardHead">
+        <span class="bossSprite">${boss.emoji||'👾'}</span>
+        <div class="bossInfo">
+          <div class="bossName">${boss.name}</div>
+          <div class="bossRing">Ring ${boss.ring} ${boss.dlc?'· DLC':''}</div>
+          <div class="bossStats">
+            <div class="bossStat"><div class="bossStatL">ATK</div><div class="bossStatV">${getBossATK(boss)}</div></div>
+            <div class="bossStat"><div class="bossStatL">HP</div><div class="bossStatV">${getBossHP(boss)}</div></div>
+          </div>
+        </div>
+        <button class="editBtn" onclick="RUN.currentBoss=null;RUN.currentBossVariant=null;saveState();switchTab('battle')">✕</button>
+      </div>`;
+    if(variants.length>1){
+      bCard.innerHTML+=`<div style="padding:8px 14px;border-top:1px solid rgba(255,60,60,0.2)">
+        <div style="font-size:10px;font-weight:700;letter-spacing:1px;color:var(--muted);margin-bottom:6px">VARIANT</div>
+        <div style="display:flex;flex-wrap:wrap;gap:6px">
+          ${variants.map(v=>`<button class="fxBtn ${RUN.currentBossVariant===v.name?'active':''}" onclick="RUN.currentBossVariant='${v.name}';saveState();switchTab('battle')" style="font-size:10px">${v.name}</button>`).join('')}
+        </div></div>`;
+    }
+    if(selV){
+      bCard.innerHTML+=`<div class="bossAbilities">${selV.abilities.map(a=>`<span class="abilityTag">${a}</span>`).join('')}</div>`;
+      const counters=selV.counter.split('. ').filter(Boolean);
+      bCard.innerHTML+=`<div class="counterTips">
+        <div style="font-size:10px;font-weight:800;letter-spacing:1px;color:var(--red);margin-bottom:6px">COUNTER STRATEGY</div>
+        ${counters.map(c=>`<div class="counterTip">${c}</div>`).join('')}
+        ${selV.special?`<div style="margin-top:8px;background:rgba(255,200,0,0.1);border:1px solid rgba(255,200,0,0.3);border-radius:8px;padding:8px;font-size:11px;color:var(--gold)">⚡ ${selV.special}</div>`:''}
+      </div>`;
+    }
+    wrap.appendChild(bCard);
+  }
+  if(RUN.dlcActive&&RUN.pactShards>0){
+    const threat=RUN.pactShards>=100?'danger':RUN.pactShards>=50?'warn':'info';
+    const sd=document.createElement('div');sd.className='card';sd.style.borderColor=threat==='danger'?'var(--red)':threat==='warn'?'var(--melting)':'var(--border)';
+    sd.innerHTML=`<div class="cardTitle"><span class="ico">💎</span>PACT SHARD THREAT</div>
+      <div class="pill ${threat}" style="margin-bottom:8px">${RUN.pactShards} Shards — ${threat==='danger'?'CRITICAL':threat==='warn'?'HIGH':'MODERATE'}</div>
+      <div style="font-size:12px;line-height:1.6">${RUN.pactShards>=100?'Last Divinity available. Enemies: Multistrike + Armor + Spikes on heavies.':RUN.pactShards>=75?'Heavy enemies gain Trample. Support enemies gain Damage Shield.':RUN.pactShards>=50?'Heavy enemies gain Armor. Support enemies gain Multistrike.':'Minor shard effects. Manageable.'}</div>`;
+    wrap.appendChild(sd);
+  }
+  const wd=document.createElement('div');wd.className='waveTracker';
+  const totalWaves=5;
+  wd.innerHTML=`<div class="cardTitle" style="margin-bottom:6px"><span class="ico">🌊</span>WAVE TRACKER</div>
+    <div style="font-size:11px;color:var(--muted);margin-bottom:4px">Tap to mark wave</div>
+    <div class="waveBars">
+      ${Array.from({length:totalWaves},(_,i)=>{const wn=i+1;const isBoss=wn===totalWaves;const cls=wn<RUN.currentWave?'done':wn===RUN.currentWave?'active':'';return `<div class="waveBar ${cls} ${isBoss?'boss-wave':''}" onclick="setWave(${wn})">${isBoss?'👾':'W'+wn}</div>`;}).join('')}
+    </div>
+    <div style="margin-top:10px;display:flex;gap:8px">
+      <button class="actionBtn primary" onclick="nextWave()">NEXT WAVE →</button>
+      <button class="actionBtn warn" onclick="endBattle()">END BATTLE</button>
+    </div>`;
+  wrap.appendChild(wd);
+  const td=document.createElement('div');td.className='card';
+  td.innerHTML=`<div class="cardTitle"><span class="ico">🔥</span>TURN ADVISOR</div>
+    <div style="font-size:12px;color:var(--muted);margin-bottom:10px">Get turn-by-turn guidance from the AI</div>
+    <button class="nextBtn" onclick="askTurnAdvisor()">⚡ ADVISE THIS TURN</button>`;
+  wrap.appendChild(td);
+}
+function getBossEmoji(name){return findBoss(name)?.emoji||'👾';}
+function getBossATK(boss){return (boss.atk_c1||boss.atk||0)+(RUN.covenant>=20?2:RUN.covenant>=10?1:0);}
+function getBossHP(boss){const frac=RUN.covenant/25;const base=boss.hp_c1||boss.hp||0;const max=boss.hp_c25||base;return Math.round(base+(max-base)*frac);}
+function findBoss(name){return [...ENEMIES.major_bosses,...ENEMIES.minor_bosses].find(b=>b.name===name);}
+function selectBoss(name){
+  logAction('boss_select', name);
+  playSound('boss');RUN.currentBoss=name;RUN.currentWave=1;
+  const boss=findBoss(name);if(boss?.variants?.length)RUN.currentBossVariant=boss.variants[0].name;
+  saveState();switchTab('battle');
+}
+function setWave(n){playSound('tap');RUN.currentWave=n;saveState();switchTab('battle');}
+function nextWave(){if(RUN.currentWave<5){RUN.currentWave++;saveState();switchTab('battle');playSound('confirm');}else endBattle();}
+function endBattle(){
+  logAction('ring_complete', { ring: RUN.ring });
+  playSound('confirm');
+  RUN.ring=Math.min(9,RUN.ring+1);
+  RUN.currentBoss=null;RUN.currentBossVariant=null;RUN.currentWave=1;
+  RUN.deckCards.forEach(u=>{u.dead=false;});
+  saveState();renderRingBar();switchTab('train');
+  setTimeout(()=>alert(`Ring ${RUN.ring-1} complete! Advanced to Ring ${RUN.ring}.`),100);
+}
+function askTurnAdvisor(){
+  const units=RUN.deckCards.filter(c=>!c.dead&&!c.permanent_dead);
+  const prompt=`I'm in Ring ${RUN.ring}, Wave ${RUN.currentWave}/5, fighting ${RUN.currentBoss||'unknown'}${RUN.currentBossVariant?' ('+RUN.currentBossVariant+')':''}. 
+Active units: ${units.map(u=>`${u.name} (F${u.floor}, ATK:${u.atk}, HP:${u.hp})`).join(', ')||'none'}.
+Pyre HP: ${RUN.pyreHP}. What should I prioritize THIS turn?`;
+  openAdvisor();setTimeout(()=>{document.getElementById('aiInput').value=prompt;sendAI();},400);
+}
+
+// ═══════════════════════════════════════════════════════════════
+// ADVISOR (AI)
+// FIX #6: Updated to claude-sonnet-4-6 (valid current model)
+// ═══════════════════════════════════════════════════════════════
+function openAdvisor(withSnapshot){
+  playSound('advisor');initAudio();
+  document.getElementById('aiOverlay').classList.add('open');
+  if(withSnapshot||!RUN.aiHistory.length) injectSnapshot();
+}
+function closeAdvisor(){document.getElementById('aiOverlay').classList.remove('open');}
+function injectSnapshot(){
+  const snap=buildSnapshot();
+  addMsg('Your current run snapshot has been loaded. Ask me anything about your strategy, build, or decisions.\n\n'+snap,'a');
+}
+function buildSnapshot(){
+  const pc=CLANS[RUN.primaryClanKey],ac=RUN.alliedClanKey?CLANS[RUN.alliedClanKey]:null;
+  const cup=getCovCup();
+  const activePens=COV_PENALTIES.filter(p=>p.rank<=RUN.covenant);
+  const rec=TEAM_RECS.find(r=>r.primary===RUN.primaryClanKey&&r.allied===RUN.alliedClanKey);
+  const units=RUN.deckCards.filter(c=>!c.permanent_dead);
+  const warnings=getCovenantWarnings();
+  return [
+    '═══ RUN SNAPSHOT ═══',
+    `Build: ${pc?.full||'?'} + ${ac?.full||'?'} | Champion: ${RUN.primaryChampName||'?'} (${RUN.primaryPathName||'?'} path)`,
+    `Covenant: C${RUN.covenant} — ${cup?.name||'Standard'} ${cup?.emoji||''}`,
+    rec?`Tier: ${rec.tier} — ${rec.why.slice(0,80)}…`:'Tier: Unrated combo',
+    `Ring: ${RUN.ring}/9 | Pyre: ${RUN.pyreHP} HP / ${RUN.pyreATK} ATK / ${RUN.pyreArmor} Armor`,
+    RUN.dlcActive?`Pact Shards: ${RUN.pactShards}${RUN.pactShards>=100?' ⚠️ LAST DIVINITY RANGE':''}`:null,
+    '',
+    `Active Covenant Penalties (${activePens.length}): ${activePens.map(p=>p.name).join(', ')||'None'}`,
+    warnings.length?`⚠️ WARNINGS: ${warnings.join(' | ')}`:null,
+    '',
+    `Units on Train (${units.length}):`,
+    ...units.map(u=>`  F${u.floor} ${u.name} — ATK:${u.atk||'?'} HP:${u.hp||'?'}${u.upgrade?' ['+u.upgrade+']':''}${u.dead?' 💀':''}${Object.keys(u.status||{}).length?' STATUS:'+Object.entries(u.status).map(([k,v])=>k+v).join(','):''}`),
+    '',
+    `Spells (${RUN.spellCards.length}): ${RUN.spellCards.map(s=>s.name+(s.upgrade?' ['+s.upgrade+']':'')).join(', ')||'none'}`,
+    `Purged: ${(RUN.acquired.purged||[]).join(', ')||'none'}`,
+    `Key Artifacts: ${[...(RUN.acquired.herzal||[]),...(RUN.acquired.boss||[]),...(RUN.acquired.trinkets||[])].join(', ')||'none'}`,
+    RUN.currentBoss?`Current Boss: ${RUN.currentBoss} (${RUN.currentBossVariant||'?'}) — Wave ${RUN.currentWave}/5`:null,
+    rec?`Build weakness: ${rec.weakness}`:null
+  ].filter(l=>l!=null&&l!==undefined).join('\n');
+}
+function addMsg(text,role){
+  const msgs=document.getElementById('aiMsgs');
+  const div=document.createElement('div');
+  div.className='aimsg '+(role==='u'?'u':role==='think'?'think':role==='err'?'err':'');
+  div.textContent=text;msgs.appendChild(div);msgs.scrollTop=msgs.scrollHeight;
+  return div;
+}
+async function sendAI(){
+  const input=document.getElementById('aiInput');
+  const text=input.value.trim();if(!text)return;
+  const key=getKey();if(!key){checkKey(true);return;}
+  input.value='';input.style.height='40px';
+  addMsg(text,'u');
+  RUN.aiHistory.push({role:'user',content:text});
+  const btn=document.getElementById('aisend');btn.disabled=true;
+  const thinking=addMsg('Thinking…','think');
+  const systemPrompt=`You are the Monster Train Strategy Advisor — an expert AI for the roguelike deck-builder Monster Train.
+Current run context:
+${buildSnapshot()}
+
+Key principles:
+1. Keep deck at 20-24 cards. Every dead draw can cost the run.
+2. Four questions: (1) Who kills the boss? (2) Who protects Pyre? (3) How do you clear waves? (4) What's the scaling mechanism?
+3. Gilded Wings at Ring 8 are priority target #1 — kill Wings before hitting Seraph.
+4. Deck thinning beats economy at C20+. Purge aggressively.
+5. Scaling is mandatory at C20+.
+6. Emberdrain at C10 means first top-floor unit each turn loses ATK effectiveness for Pyre.
+7. At C20, Middle floor loses 1 unit capacity permanently.
+8. Seraph variants: Temperant=applies Sap (reduces ATK), Patient=applies Melee Weakness+gains ATK from your spells/summons, Chaste=halves all buffs/debuffs each turn, Diligent=Consumes your first spell each turn.
+
+Be concise, specific, and actionable. Reference the user's actual units and spells. Max 200 words unless asked for more.`;
+  try{
+    const msgs=[{role:'user',content:systemPrompt+'\n\n'+text},...RUN.aiHistory.slice(-18)];
+    // FIX #6: Use valid current model name
+    const res=await fetch('https://api.anthropic.com/v1/messages',{
+      method:'POST',
+      headers:{'Content-Type':'application/json','x-api-key':key,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},
+      body:JSON.stringify({model:'claude-sonnet-4-6',max_tokens:600,messages:msgs.slice(-20)})
+    });
+    thinking.remove();
+    if(!res.ok){const e=await res.json();addMsg('API Error: '+(e.error?.message||res.status),'err');btn.disabled=false;return;}
+    const data=await res.json();
+    const reply=data.content?.[0]?.text||'No response.';
+    addMsg(reply,'a');RUN.aiHistory.push({role:'assistant',content:reply});saveState();
+  }catch(e){thinking.remove();addMsg('Network error: '+e.message,'err');}
+  btn.disabled=false;
+}
+function aiKD(e){
+  if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();sendAI();}
+  const t=e.target;t.style.height='40px';t.style.height=Math.min(t.scrollHeight,80)+'px';
+}
+async function endRun(result){
+  const key=getKey();if(!key){checkKey(true);return;}
+  const prompt=`The run just ended in a ${result==='win'?'VICTORY':'DEFEAT'}. Please provide a debrief: 1) What went well 2) Key mistakes 3) Most important lesson 4) Recommended changes for next run.`;
+  addMsg(`[${result.toUpperCase()} DEBRIEF REQUEST]`,'u');
+  RUN.aiHistory.push({role:'user',content:prompt});
+  const btn=document.getElementById('aisend');btn.disabled=true;
+  const thinking=addMsg('Analyzing run…','think');
+  try{
+    const msgs=[{role:'user',content:`You are the Monster Train Strategy Advisor. Provide a ${result} debrief. Context:\n${buildSnapshot()}\n\n${prompt}`}];
+    const res=await fetch('https://api.anthropic.com/v1/messages',{
+      method:'POST',
+      headers:{'Content-Type':'application/json','x-api-key':key,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},
+      body:JSON.stringify({model:'claude-sonnet-4-6',max_tokens:500,messages:msgs})
+    });
+    thinking.remove();
+    if(!res.ok){const e=await res.json();addMsg('Error: '+(e.error?.message||res.status),'err');btn.disabled=false;return;}
+    const data=await res.json();
+    const reply=data.content?.[0]?.text||'No response.';
+    addMsg(reply,'a');RUN.aiHistory.push({role:'assistant',content:reply});
+    RUN.done=true;saveState();playSound(result==='win'?'win':'lose');
+  }catch(e){thinking.remove();addMsg('Error: '+e.message,'err');}
+  btn.disabled=false;
+}
+function shareRun(){
+  const snap=buildSnapshot();
+  const blob=new Blob([snap],{type:'text/plain'});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement('a');a.href=url;a.download='mt_run_snapshot.txt';a.click();
+  URL.revokeObjectURL(url);
+}
+function exportLog(){
+  const lines=['MONSTER TRAIN RUN LOG','====================',buildSnapshot(),'','── AI CONVERSATION ──',...RUN.aiHistory.map(m=>`[${m.role.toUpperCase()}]: ${m.content}`)];
+  const blob=new Blob([lines.join('\n')],{type:'text/plain'});
+  const url=URL.createObjectURL(blob);
+  const a=document.createElement('a');a.href=url;a.download='mt_run_log.txt';a.click();
+  URL.revokeObjectURL(url);
+}
+
+// ═══════════════════════════════════════════════════════════════
+// BOOT
+// ═══════════════════════════════════════════════════════════════
+
+// ════════════════════════════════════════════════════════════════
+// ACTION LOG — automatic background logging for crash/reload recovery
+// ════════════════════════════════════════════════════════════════
+const ACTION_LOG_KEY = 'mt_action_log';
+const ACTION_LOG_MAX = 100;
+
+function logAction(type, detail) {
+  try {
+    const raw = localStorage.getItem(ACTION_LOG_KEY);
+    const logs = raw ? JSON.parse(raw) : [];
+    logs.push({ t: Date.now(), type, detail: typeof detail === 'object' ? JSON.stringify(detail) : String(detail || '') });
+    if (logs.length > ACTION_LOG_MAX) logs.splice(0, logs.length - ACTION_LOG_MAX);
+    localStorage.setItem(ACTION_LOG_KEY, JSON.stringify(logs));
+  } catch(e) {}
+}
+
+// Hook into existing functions by wrapping calls — done in BOOT section below
+// Log unhandled JS errors automatically
+window.addEventListener('error', function(e) {
+  logAction('js_error', { msg: e.message, line: e.lineno });
+});
+window.addEventListener('unhandledrejection', function(e) {
+  logAction('promise_error', String(e.reason));
+});
+
+window.addEventListener('DOMContentLoaded',()=>{
+  logAction('app_load', { ts: new Date().toISOString() });
+  updateKeyBtn(!!getKey());
+  window.addEventListener('beforeunload', () => logAction('app_unload', { ring: RUN.ring, pyreHP: RUN.pyreHP }));
+  loadState();
+  loadSoundPrefs();
+  initHell();
+  renderRingBar();
+  // FIX #13: No switchTab override — direct call, no stacking wrappers
+  switchTab('team');
+  // FIX #15: Single document click handler registered once
+  document.addEventListener('click',handleDocClick);
+  document.addEventListener('touchstart',()=>{initAudio();},{once:true});
+  document.addEventListener('keydown',e=>{
+    if(e.key==='Escape'){
+      closeAdvisor();
+      document.getElementById('unitMod').classList.add('h');
+      closeAddModal();
+      soundPopOpen=false;
+      document.getElementById('soundPop').classList.remove('open');
+    }
+  });
+});
+</script>
+
+</body>
+</html>
